@@ -174,6 +174,10 @@
   }
   function init(root) {
     expandIcons(root);
+    const portrait=root.querySelector('.pet-portrait');
+    portrait?.addEventListener('click', () => {
+      portrait.setAttribute('aria-pressed', String(portrait.getAttribute('aria-pressed') !== 'true'));
+    });
     const cta=root.querySelector('.booking-cta');
     cta?.addEventListener('pointerenter', event => {
       if (event.pointerType !== 'mouse' || reduced()) return;

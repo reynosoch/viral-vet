@@ -109,3 +109,34 @@
 }
 
 html { scrollbar-gutter:stable; }
+
+/* The portrait and its blue backdrop share a bottom edge. Only the backdrop
+   withdraws behind the ears, keeping the paws, caption and layout anchored. */
+.hero-figure:has(.pet-portrait) {
+  background:transparent; overflow:visible; box-shadow:none; border-radius:0;
+}
+.hero-figure:has(.pet-portrait) figcaption { border-radius:0 0 16px 16px; }
+.hero-figure button.pet-portrait {
+  --backdrop-top:0%; --pet-scale:1;
+  display:block; position:relative; width:100%; min-height:0;
+  aspect-ratio:1.48; padding:0; border:0; border-radius:0;
+  background:transparent; color:inherit; transform:none;
+  isolation:isolate; overflow:visible; touch-action:manipulation;
+}
+.pet-portrait::before {
+  content:""; position:absolute; inset:0; background:#b7d3e3;
+  clip-path:inset(var(--backdrop-top) 0 0 round 15% 16px 0 0);
+  transition:clip-path .48s cubic-bezier(.22,.72,.2,1);
+}
+[data-theme=dark] .hero-figure button.pet-portrait { background:transparent; }
+[data-theme=dark] .pet-portrait::before { background:#395b70; }
+.hero-figure .pet-portrait img {
+  position:absolute; inset:0; width:100%; height:100%;
+  object-fit:contain; object-position:center bottom; transform-origin:center bottom;
+  scale:var(--pet-scale); transition:scale .48s cubic-bezier(.22,.72,.2,1);
+  animation:none; pointer-events:none;
+}
+.hero-figure button.pet-portrait[aria-pressed=true] { --backdrop-top:34%; --pet-scale:1.035; }
+@media(hover:hover) and (pointer:fine) {
+  .hero-figure button.pet-portrait:hover { --backdrop-top:34%; --pet-scale:1.035; }
+}
