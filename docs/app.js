@@ -45,6 +45,55 @@ try {
   if(s && Array.isArray(s.visits) && s.visits.every(validVisit) && Array.isArray(s.reminders) && s.reminders.every(i=>Number.isInteger(i)&&pets[i]) && Array.isArray(s.due) && s.due.length===pets.length && s.due.every(validDate)) state=s;
 } catch { /* In restricted browsers the demo works in memory. */ }
 function save(){try{sessionStorage.setItem(key,JSON.stringify(state));}catch{/* Keep the active session usable. */}}
+// Bandeja ficticia, estable durante la sesión. No usa la red ni una cuenta real de WhatsApp.
+const syncAnchor=validDate(state.syncAnchor)?state.syncAnchor:day();
+state.syncAnchor=syncAnchor;
+function waDemoRequests(anchor){
+  return [
+    {id:'wa-demo-01',pet:0,reason:'vacuna',date:shiftDate(anchor,1),time:'12:30'},
+    {id:'wa-demo-02',pet:2,reason:'consulta',date:shiftDate(anchor,2),time:'15:30'},
+    {id:'wa-demo-03',pet:2,reason:'vacuna',date:anchor,time:'11:00'}
+  ];
+}
+function mergeWaRequests(visits,requests,today){
+  const next=visits.map(v=>({...v}));let added=0,linked=0,known=0;const conflicts=[];
+  for(const req of requests){
+    if(next.some(v=>v.waId===req.id)){known++;continue}
+    if(req.date<today){conflicts.push({...req,cause:'Fecha pasada'});continue}
+    const same=next.find(v=>!v.waId&&activeVisit(v)&&v.pet===req.pet&&v.reason===req.reason&&v.date===req.date&&v.time===req.time);
+    if(same){same.waId=req.id;same.origin='both';linked++;continue}
+    if(slotOccupied(next,req)){conflicts.push({...req,cause:'Horario ocupado'});continue}
+    next.push({pet:req.pet,reason:req.reason,date:req.date,time:req.time,status:'Pendiente',origin:'whatsapp',waId:req.id});added++;
+  }
+  return {visits:next,added,linked,known,conflicts};
+}
+function reconcileRequest(visits,req,date,time,today){
+  if(!req||!validDate(date)||date<today||!times.includes(time)||visits.some(v=>v.waId===req.id)||slotOccupied(visits,{date,time}))return null;
+  return [...visits,{pet:req.pet,reason:req.reason,date,time,status:'Pendiente',origin:'whatsapp',waId:req.id}];
+}
+function pendingWaConflicts(){
+  return state.lastSync?mergeWaRequests(state.visits,waDemoRequests(syncAnchor),day()).conflicts:[];
+}
+function syncVisits(){
+  const result=mergeWaRequests(state.visits,waDemoRequests(syncAnchor),day());
+  state.visits=result.visits;
+  state.lastSync={at:new Date().toISOString(),added:result.added,linked:result.linked,known:result.known};
+  save();return result;
+}
+function syncSummary(){
+  const last=state.lastSync;
+  const conflicts=pendingWaConflicts();
+  const wa=state.visits.filter(v=>v.waId).length;
+  const web=state.visits.filter(v=>v.origin!=='whatsapp').length;
+  const timeLabel=last&&Number.isFinite(Date.parse(last.at))?new Intl.DateTimeFormat('es-MX',{dateStyle:'short',timeStyle:'short'}).format(new Date(last.at)):'Aún no se ha sincronizado';
+  const summary=last?'<p class="sync-report" role="status">'+(Number(last.added)||0)+' importadas · '+(Number(last.linked)||0)+' vinculadas · '+(Number(last.known)||0)+' ya registradas · '+conflicts.length+' por revisar.</p>':'';
+  const conflictList=conflicts.map(req=>{
+    const target=req.date<day()?day():req.date;
+    const free=times.find(t=>!slotOccupied(state.visits,{date:target,time:t}));
+    return '<article class="sync-conflict"><div><strong>'+escapeHtml(pets[req.pet].name)+' · '+escapeHtml(reasons[req.reason])+'</strong><small>'+escapeHtml(format(req.date))+' · '+req.time+' · '+escapeHtml(req.cause)+'</small></div>'+(free?'<button type="button" class="secondary" data-sync-resolve="'+req.id+'" data-sync-date="'+target+'" data-sync-time="'+free+'">'+icon('edit')+'Proponer '+free+(target!==req.date?' hoy':'')+'</button>':'<small>Libera un horario y vuelve a sincronizar.</small>')+'</article>';
+  }).join('');
+  return '<section class="panel sync-panel" aria-label="Sincronización de citas"><div class="sync-head"><div><p class="eyebrow">CANALES DE AGENDA</p><h2>Plataforma y WhatsApp</h2><p class="sync-note">Integración de demostración. No hay conexión real ni se envían mensajes.</p></div><span class="sync-last">'+icon('clock')+' '+escapeHtml(timeLabel)+'</span></div><div class="sync-channels"><div>'+icon('calendar')+'<span>Plataforma</span><strong>'+web+'</strong></div><div>'+icon('message')+'<span>WhatsApp (demo)</span><strong>'+wa+'</strong></div><div>'+icon('clipboard')+'<span>Por revisar</span><strong>'+conflicts.length+'</strong></div></div>'+summary+(conflictList?'<div class="sync-conflicts"><h3>Solicitudes con conflicto</h3><p>Recepción debe elegir otro horario y confirmar la cita. No se notifica al paciente.</p>'+conflictList+'</div>':'')+'</section>';
+}
 const sections = {recepcion:'Agenda y recepción', pacientes:'Pacientes', vacunas:'Vacunación', recordatorios:'Recordatorios'};
 const sectionIcons = {recepcion:'calendar', pacientes:'folder', vacunas:'syringe', recordatorios:'bell'};
 const icon = (name, css) => window.alphaIcon(name, css);
@@ -132,7 +181,7 @@ function appointment(reason,requestedDate,editIndex=-1){
   form.onsubmit=event=>{
     event.preventDefault();
     const fields=Object.fromEntries(new FormData(form));
-    const visit={...fields,pet:Number(fields.pet),status:'Pendiente'};
+    const visit={...(existing||{}),...fields,pet:Number(fields.pet),status:'Pendiente',origin:existing?.origin||'platform'};
     if(!validVisit(visit)||visit.date<dateMin||visit.date>dateMax){form.querySelector('[role=alert]').textContent='Revisa la fecha y el horario.';return}
     if(slotOccupied(state.visits,visit,editIndex)){form.querySelector('[role=alert]').textContent='Ese horario ya está ocupado. Elige otra fecha u hora.';return}
     if(existing){haptic('rescheduled');state.visits[editIndex]=visit;agenda.selected=visit.date;agenda.filter='all';agenda.service='all';agenda.search='';agendaNotice='Cita reprogramada. Queda pendiente de nueva confirmación.';save();location.hash='recepcion';return}
@@ -158,7 +207,7 @@ function visitCard(v,i){
   const actionLabels={'Confirmada':'Confirmar','En consulta':'Iniciar consulta','Completada':'Completar','No asistió':'No asistió','Cancelada':'Cancelar'};
   const actionIcons={'Confirmada':'check','En consulta':'stethoscope','Completada':'circle-check','No asistió':'user','Cancelada':'x'};
   const available=transitions(v);
-  return '<article class="visit-card" data-record="'+i+'"><div class="visit-time"><strong>'+v.time+'</strong><span>'+escapeHtml(format(v.date))+'</span></div><div class="visit-info"><span class="pill state '+statusClass(v.status)+'">'+v.status+'</span><h3>'+escapeHtml(pets[v.pet].name)+'</h3><p>'+escapeHtml(reasons[v.reason])+' · '+escapeHtml(pets[v.pet].family)+'</p><a class="sub" href="#pacientes/'+v.pet+'">Ver expediente '+icon('arrow-up-right')+'</a></div><div class="visit-actions">'+available.map(s=>'<button type="button" class="'+(['Cancelada','No asistió'].includes(s)?'secondary':'')+'" data-transition="'+escapeHtml(s)+'" data-visit="'+i+'">'+icon(actionIcons[s]) +actionLabels[s]+'</button>').join('')+(!terminalVisit(v)&&v.status!=='En consulta'?'<a class="btn secondary" href="#editar/'+i+'">'+icon('edit')+'Reprogramar</a>':'')+(v.status==='Confirmada'?'<button type="button" class="secondary" data-confirm-preview="'+i+'">'+icon('message')+'Ver confirmación</button>':'')+'</div></article>';
+  return '<article class="visit-card" data-record="'+i+'"><div class="visit-time"><strong>'+v.time+'</strong><span>'+escapeHtml(format(v.date))+'</span></div><div class="visit-info"><span class="pill state '+statusClass(v.status)+'">'+v.status+'</span><span class="visit-source '+(v.waId?'is-wa':'')+'">'+icon(v.waId?'message':'calendar')+(v.origin==='both'?'Plataforma + WhatsApp (demo)':v.origin==='whatsapp'?'WhatsApp (demo)':'Plataforma')+'</span><h3>'+escapeHtml(pets[v.pet].name)+'</h3><p>'+escapeHtml(reasons[v.reason])+' · '+escapeHtml(pets[v.pet].family)+'</p><a class="sub" href="#pacientes/'+v.pet+'">Ver expediente '+icon('arrow-up-right')+'</a></div><div class="visit-actions">'+available.map(s=>'<button type="button" class="'+(['Cancelada','No asistió'].includes(s)?'secondary':'')+'" data-transition="'+escapeHtml(s)+'" data-visit="'+i+'">'+icon(actionIcons[s]) +actionLabels[s]+'</button>').join('')+(!terminalVisit(v)&&v.status!=='En consulta'?'<a class="btn secondary" href="#editar/'+i+'">'+icon('edit')+'Reprogramar</a>':'')+(v.status==='Confirmada'?'<button type="button" class="secondary" data-confirm-preview="'+i+'">'+icon('message')+'Ver confirmación</button>':'')+'</div></article>';
 }
 const metricIcons = {'Citas de hoy':'calendar','Pendientes':'clock','En consulta':'stethoscope','Completadas':'circle-check','Vacunas próximas':'syringe','Próximas citas confirmadas':'calendar','Vacunas por revisar':'syringe','Recordatorios simulados':'message'};
 function metric(label,n){return '<div class="metric">'+icon(metricIcons[label])+'<strong>'+n+'</strong><span>'+label+'</span></div>'}
@@ -169,7 +218,7 @@ function reception({focusSelector, slide} = {}) {
   const rows=orderedVisits(agenda.view==='list'?null:agenda.selected);
   const calendar=agenda.view==='list'?'':'<section class="calendar panel" aria-label="Calendario de citas"><div class="calendar-toolbar"><div><p class="eyebrow">AGENDA ALPHA</p><h2>'+escapeHtml(title)+'</h2></div><div class="cal-nav"><button type="button" class="secondary" data-calendar="prev" aria-label="Periodo anterior">'+icon('chevron-left')+'</button><button type="button" class="secondary" data-calendar="today">Hoy</button><button type="button" class="secondary" data-calendar="next" aria-label="Periodo siguiente">'+icon('chevron-right')+'</button></div></div><div class="calendar-grid '+(isWeek?'week':'month')+'">'+weekdayShort.map(d=>'<div class="weekday">'+d+'</div>').join('')+visibleDates.map(d=>calendarCell(d,isWeek)).join('')+'</div><div class="cal-legend">'+statuses.map(s=>'<span><i class="'+statusClass(s)+'"></i>'+s+'</span>').join('')+'</div></section>';
   const filter='<form class="agenda-filter panel"><label>Buscar paciente o familia<input name="search" placeholder="Ej. Mora, familia Nube" value="'+escapeHtml(agenda.search)+'"></label><label>Estado<select name="filter">'+options([['all','Todos'],...statuses.map(s=>[s,s])],agenda.filter)+'</select></label><label>Servicio<select name="service">'+options([['all','Todos'],...Object.entries(reasons)],agenda.service)+'</select></label><div class="filter-actions"><button type="submit">'+icon('filter')+'Filtrar</button><button type="button" class="secondary" data-calendar="reset">Limpiar</button></div></form>';
-  layout('Agenda y recepción','<div class="agenda-intro"><p>Organiza las solicitudes, controla la disponibilidad y acompaña cada consulta de Alpha.</p><a class="btn" href="#cita/consulta/'+(agenda.selected<day()?day():agenda.selected)+'">'+icon('plus')+'Nueva cita</a></div><div class="metrics agenda-metrics" aria-live="polite">'+[['Citas de hoy',state.visits.filter(v=>v.date===day()&&activeVisit(v)).length],['Pendientes',state.visits.filter(v=>v.status==='Pendiente').length],['En consulta',state.visits.filter(v=>v.status==='En consulta').length],['Completadas',state.visits.filter(v=>v.status==='Completada').length],['Vacunas próximas',pets.length]].map(([l,n])=>metric(l,n)).join('')+'</div>'+(agendaNotice?'<p class="status" role="status">'+escapeHtml(agendaNotice)+'</p>':'')+'<div class="agenda-views" role="group" aria-label="Vista del calendario">'+[['month','Mes'],['week','Semana'],['list','Todas las citas']].map(([v,l])=>'<button type="button" class="secondary'+(agenda.view===v?' active':'')+'" data-view="'+v+'" aria-pressed="'+(agenda.view===v)+'">'+icon(({month:'calendar',week:'clock',list:'list'})[v])+l+'</button>').join('')+'</div>'+filter+calendar+'<section class="day-agenda"><div class="row day-head"><div><p class="eyebrow">DETALLE DE CITAS</p><h2>'+escapeHtml(agenda.view==='list'?'Todas las citas':dayLabel(agenda.selected))+'</h2></div><span class="pill">'+rows.length+' cita'+(rows.length===1?'':'s')+'</span></div><div class="visits">'+(rows.length?rows.map(({v,i})=>visitCard(v,i)).join(''):'<div class="empty-agenda">No hay citas que coincidan con esta selección.<br><a class="sub" href="#cita/consulta/'+(agenda.selected<day()?day():agenda.selected)+'">Registrar una cita de ejemplo '+icon('arrow-right')+'</a></div>')+'</div></section><dialog id="confirm-dialog" aria-labelledby="confirm-title" class="panel confirm-dialog"><div class="row"><h2 id="confirm-title">Confirmación de cita</h2><button type="button" class="secondary" data-close-dialog aria-label="Cerrar">'+icon('x')+'</button></div><div class="wa-preview"><div class="wa-head"><img src="alpha-avatar.webp" alt="">Alpha Clínica Veterinaria · Simulación</div><div class="wa-bubble"><p id="confirm-text"></p><small>Vista previa · No enviado</small></div></div><button type="button" data-close-dialog>Listo</button></dialog>','recepcion');
+  layout('Agenda y recepción','<div class="agenda-intro"><p>Organiza las solicitudes, controla la disponibilidad y acompaña cada consulta de Alpha.</p><a class="btn" href="#cita/consulta/'+(agenda.selected<day()?day():agenda.selected)+'">'+icon('plus')+'Nueva cita</a><button type="button" class="secondary sync-trigger" data-sync-visits>'+icon('refresh')+'Sincronizar citas</button></div><div class="metrics agenda-metrics" aria-live="polite">'+[['Citas de hoy',state.visits.filter(v=>v.date===day()&&activeVisit(v)).length],['Pendientes',state.visits.filter(v=>v.status==='Pendiente').length],['En consulta',state.visits.filter(v=>v.status==='En consulta').length],['Completadas',state.visits.filter(v=>v.status==='Completada').length],['Vacunas próximas',pets.length]].map(([l,n])=>metric(l,n)).join('')+'</div>'+syncSummary()+(agendaNotice?'<p class="status" role="status">'+escapeHtml(agendaNotice)+'</p>':'')+'<div class="agenda-views" role="group" aria-label="Vista del calendario">'+[['month','Mes'],['week','Semana'],['list','Todas las citas']].map(([v,l])=>'<button type="button" class="secondary'+(agenda.view===v?' active':'')+'" data-view="'+v+'" aria-pressed="'+(agenda.view===v)+'">'+icon(({month:'calendar',week:'clock',list:'list'})[v])+l+'</button>').join('')+'</div>'+filter+calendar+'<section class="day-agenda"><div class="row day-head"><div><p class="eyebrow">DETALLE DE CITAS</p><h2>'+escapeHtml(agenda.view==='list'?'Todas las citas':dayLabel(agenda.selected))+'</h2></div><span class="pill">'+rows.length+' cita'+(rows.length===1?'':'s')+'</span></div><div class="visits">'+(rows.length?rows.map(({v,i})=>visitCard(v,i)).join(''):'<div class="empty-agenda">No hay citas que coincidan con esta selección.<br><a class="sub" href="#cita/consulta/'+(agenda.selected<day()?day():agenda.selected)+'">Registrar una cita de ejemplo '+icon('arrow-right')+'</a></div>')+'</div></section><dialog id="confirm-dialog" aria-labelledby="confirm-title" class="panel confirm-dialog"><div class="row"><h2 id="confirm-title">Confirmación de cita</h2><button type="button" class="secondary" data-close-dialog aria-label="Cerrar">'+icon('x')+'</button></div><div class="wa-preview"><div class="wa-head"><img src="alpha-avatar.webp" alt="">Alpha Clínica Veterinaria · Simulación</div><div class="wa-bubble"><p id="confirm-text"></p><small>Vista previa · No enviado</small></div></div><button type="button" data-close-dialog>Listo</button></dialog>','recepcion');
   if (slide) {
     const grid=main.querySelector('.calendar-grid');
     grid?.classList.add('calendar-changing',slide<0?'calendar-backward':'calendar-forward');
@@ -201,6 +250,17 @@ function vaccines(){
 }
 main.addEventListener('click',event=>{
   const b=event.target.closest('button');if(!b)return;
+  if(b.hasAttribute('data-sync-visits')){
+    try{const result=syncVisits();agenda.view='list';agenda.filter='all';agenda.service='all';agenda.search='';agendaNotice='Sincronización de ejemplo completada. '+result.added+' citas nuevas pendientes de confirmación.';haptic('confirmed')}catch{agendaNotice='No se pudo sincronizar. Inténtalo nuevamente.'}
+    reception({focusSelector:'[data-sync-visits]'});return;
+  }
+  if(b.hasAttribute('data-sync-resolve')){
+    const req=pendingWaConflicts().find(x=>x.id===b.dataset.syncResolve);
+    if(!req)return;
+    const next=reconcileRequest(state.visits,req,b.dataset.syncDate,b.dataset.syncTime,day());
+    if(!next){agendaNotice='El horario ya no está disponible. Revisa la agenda.'}else{state.visits=next;save();agendaNotice='Solicitud de WhatsApp agregada al nuevo horario. Pendiente de confirmación.';haptic('rescheduled')}
+    reception({focusSelector:'[data-sync-visits]'});return;
+  }
   if(b.hasAttribute('data-remind')){const i=Number(b.dataset.remind);if(pets[i]&&!state.reminders.includes(i)){state.reminders.push(i);save();haptic('reminder');vaccines();main.querySelectorAll('.vaccine-panel')[i]?.querySelector('.status')?.focus()}return}
   if(b.hasAttribute('data-view')){
     agenda.view=b.dataset.view;agendaNotice='';

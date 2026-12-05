@@ -31,3 +31,6 @@ Las imágenes reservan su espacio durante la carga. Las vistas del panel utiliza
 - Bloqueo de horarios ocupados, registro, reprogramación (requiere nueva confirmación), inicio y cierre de consulta, no asistencia y cancelación.
 - Indicadores calculados sobre las citas de ejemplo y centro de recordatorios de citas/vacunas, con previsualización sin conexión a WhatsApp.
 - Horarios de demostración de 30 minutos, no representan la disponibilidad real de Alpha. Los datos se conservan en sessionStorage de la pestaña y no se comparten entre dispositivos.
+
+## Sincronización de citas
+Desde recepción, **Sincronizar citas** reúne las citas locales con tres solicitudes ficticias de WhatsApp. La operación es idempotente por ID de origen; los duplicados exactos se vinculan sin sobrescribir estados, y los horarios ocupados quedan para revisión. Recepción puede proponer un horario libre y confirmar la solicitud posteriormente. Se conserva el origen al reprogramar y se muestra la hora de última sincronización. No hay API, conexión de WhatsApp real, envío de mensajes ni sincronización entre dispositivos.
