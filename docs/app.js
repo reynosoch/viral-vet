@@ -122,7 +122,12 @@ function layout(title, body, section) {
       <h1>${title}</h1>
     </div>${body}</section>`;
   const workspace = main.firstElementChild;
-  if (lastScreen !== route) workspace.classList.add('screen-enter');
+  if (lastScreen !== route) {
+    workspace.classList.add('screen-enter');
+    workspace.querySelectorAll('.desk-heading,.agenda-intro,.metrics,.agenda-views,.agenda-filter,.calendar,.sync-panel,.day-agenda,.booking,.patient-sheet,.vaccine-list,.booking-success').forEach((node,i)=>{
+      node.classList.add('alpha-surface-enter','alpha-delay-'+Math.min(i,5));
+    });
+  }
   lastScreen = route;
   // Session data is synchronous. Skeletons only appear while typography is actually loading.
   if (document.fonts && document.fonts.status === 'loading') {
@@ -252,7 +257,10 @@ main.addEventListener('click',event=>{
   const b=event.target.closest('button');if(!b)return;
   if(b.hasAttribute('data-sync-visits')){
     try{const result=syncVisits();agenda.view='list';agenda.filter='all';agenda.service='all';agenda.search='';agendaNotice='Sincronización de ejemplo completada. '+result.added+' citas nuevas pendientes de confirmación.';haptic('confirmed')}catch{agendaNotice='No se pudo sincronizar. Inténtalo nuevamente.'}
-    reception({focusSelector:'[data-sync-visits]'});return;
+    reception({focusSelector:'[data-sync-visits]'});
+    main.querySelector('.sync-panel')?.classList.add('sync-animate');
+    main.querySelector('.sync-trigger')?.classList.add('sync-animate');
+    main.querySelector('.day-agenda')?.classList.add('agenda-animate');return;
   }
   if(b.hasAttribute('data-sync-resolve')){
     const req=pendingWaConflicts().find(x=>x.id===b.dataset.syncResolve);
@@ -267,7 +275,7 @@ main.addEventListener('click',event=>{
     reception({focusSelector:'[data-view="'+agenda.view+'"]',slide:1});return;
   }
   if(b.hasAttribute('data-day')&&validDate(b.dataset.day)){agenda.selected=b.dataset.day;agendaNotice='';
-    reception();const heading=main.querySelector('.day-head h2');heading.tabIndex=-1;
+    reception();main.querySelector('.day-agenda')?.classList.add('agenda-animate');const heading=main.querySelector('.day-head h2');heading.tabIndex=-1;
     heading.focus({preventScroll:true});heading.scrollIntoView({block:'nearest'});return}
   if(b.hasAttribute('data-calendar')){
     const action=b.dataset.calendar;agendaNotice='';

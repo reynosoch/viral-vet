@@ -34,3 +34,6 @@ Las imágenes reservan su espacio durante la carga. Las vistas del panel utiliza
 
 ## Sincronización de citas
 Desde recepción, **Sincronizar citas** reúne las citas locales con tres solicitudes ficticias de WhatsApp. La operación es idempotente por ID de origen; los duplicados exactos se vinculan sin sobrescribir estados, y los horarios ocupados quedan para revisión. Recepción puede proponer un horario libre y confirmar la solicitud posteriormente. Se conserva el origen al reprogramar y se muestra la hora de última sincronización. No hay API, conexión de WhatsApp real, envío de mensajes ni sincronización entre dispositivos.
+
+### Motion en pantallas táctiles
+Las entradas del hero, las secciones públicas, las vistas de recepción y las transiciones del calendario funcionan sin hover. El retrato usa transformaciones compatibles con Safari y conserva la interacción táctil. El pin del mapa espera a que su posición entre en pantalla y realiza una caída con rebotes y una onda de impacto; el efecto de caída dura 1.85 s (2.1 s en pantallas de puntero táctil). Se respeta la preferencia del sistema de reducir movimiento.

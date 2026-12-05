@@ -102,7 +102,8 @@
     }
     function go(index) {
       index=Math.max(0,Math.min(slides.length-1,index));
-      track.scrollTo({left:track.clientWidth*index,behavior:reduced()?'auto':'smooth'});
+      const left=track.clientWidth*index;
+      try{track.scrollTo({left,behavior:reduced()?'auto':'smooth'});}catch{track.scrollLeft=left;}
     }
     root.addEventListener('click',event=>{
       const button=event.target.closest('button');
@@ -180,7 +181,7 @@
     });
     const cta=root.querySelector('.booking-cta');
     cta?.addEventListener('pointerenter', event => {
-      if (event.pointerType !== 'mouse' || reduced()) return;
+      if (event.pointerType !== 'mouse' || reduced() || !cta.animate || !cta.getAnimations) return;
       for (const animation of cta.getAnimations()) {
         if (animation.animationName === 'booking-shake') animation.cancel();
       }
@@ -194,11 +195,18 @@
     if(!reduced() && 'IntersectionObserver' in window) {
       observer=new IntersectionObserver(entries=>{
         for(const entry of entries) if(entry.isIntersecting){
-          entry.target.classList.add('is-visible');
-          observer.unobserve(entry.target);
+          const node=entry.target;
+          if(node.classList.contains('map-image')){
+            const center=entry.boundingClientRect.top+entry.boundingClientRect.height/2;
+            if(center<entry.intersectionRect.top||center>entry.intersectionRect.bottom)continue;
+          }
+          node.classList.add('is-visible');
+          observer.unobserve(node);
         }
-      },{threshold:.05});
-      root.querySelectorAll('.reveal').forEach(node=>{node.classList.add('will-reveal');observer.observe(node);});
+      },{threshold:[0,.05,.15,.3,.5,.55,.7,.85,1]});
+      root.querySelectorAll('.reveal, .history-carousel, .map-card figcaption, .trust').forEach(node=>{
+        node.classList.add('will-reveal');observer.observe(node);
+      });
       const map=root.querySelector('.map-image');
       if(map) { map.classList.add('awaiting-marker'); observer.observe(map); }
     }

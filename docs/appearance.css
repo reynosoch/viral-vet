@@ -140,3 +140,89 @@ html { scrollbar-gutter:stable; }
 @media(hover:hover) and (pointer:fine) {
   .hero-figure button.pet-portrait:hover { --backdrop-top:34%; --pet-scale:1.035; }
 }
+
+
+/* Motion uses transform/opacity instead of individual transform properties
+   where possible, and never requires hover for its primary feedback. */
+@keyframes alpha-surface-arrival {
+  from { opacity:.18; transform:translate3d(0,18px,0); }
+  to { opacity:1; transform:none; }
+}
+@keyframes alpha-pet-arrival {
+  from { opacity:.25; transform:translate3d(0,14px,0) scale(.96); }
+  to { opacity:1; transform:scale(var(--pet-scale,1)); }
+}
+@keyframes alpha-sync-turn {
+  from { transform:rotate(-30deg); }
+  to { transform:rotate(330deg); }
+}
+@keyframes alpha-sync-glow {
+  0% { box-shadow:0 0 0 0 rgba(40,107,155,.28); }
+  65% { box-shadow:0 0 0 9px rgba(40,107,155,0); }
+  100% { box-shadow:0 0 0 0 rgba(40,107,155,0); }
+}
+/* The map marker enters only when the actual pin position is visible.
+   Slow descent, overshoot, two bounces, then the impact ripple. */
+@keyframes alpha-pin-drop {
+  0% { opacity:0; transform:translateY(-118px) scale(1.16); }
+  12% { opacity:1; transform:translateY(-105px) scale(1.13); }
+  48% { opacity:1; transform:translateY(-45px) scale(1.04); }
+  67% { transform:translateY(0) scale(1.13,.82); }
+  79% { transform:translateY(-25px) scale(.97,1.04); }
+  88% { transform:translateY(0) scale(1.07,.92); }
+  94% { transform:translateY(-7px) scale(1); }
+  100% { opacity:1; transform:none; }
+}
+@keyframes alpha-pin-ripple {
+  0% { opacity:.75; transform:scale(.65); }
+  22% { opacity:.9; transform:scale(1); }
+  82% { opacity:0; transform:scale(3.4); }
+  83% { opacity:0; transform:scale(1); }
+  100% { opacity:.75; transform:scale(1); }
+}
+.hero-figure .pet-portrait img {
+  scale:none;
+  transform:scale(var(--pet-scale,1));
+  -webkit-transition:-webkit-transform .48s cubic-bezier(.22,.72,.2,1);
+  transition:transform .48s cubic-bezier(.22,.72,.2,1);
+}
+.alpha-delay-0 { --alpha-delay:0ms; }
+.alpha-delay-1 { --alpha-delay:55ms; }
+.alpha-delay-2 { --alpha-delay:110ms; }
+.alpha-delay-3 { --alpha-delay:165ms; }
+.alpha-delay-4 { --alpha-delay:220ms; }
+.alpha-delay-5 { --alpha-delay:275ms; }
+@media(prefers-reduced-motion:no-preference) {
+  .screen-enter .alpha-surface-enter { animation:alpha-surface-arrival .55s var(--alpha-delay,0ms) cubic-bezier(.18,.75,.24,1) backwards; }
+  .hero-figure .pet-portrait:not([data-loading]) img { animation:alpha-pet-arrival .95s .1s cubic-bezier(.2,.7,.2,1) backwards; }
+  .calendar-changing { animation-duration:.45s; }
+  .calendar-backward { --slide:-15px; }
+  .calendar-forward { --slide:15px; }
+  .agenda-animate { animation:alpha-surface-arrival .45s ease-out both; }
+  .sync-panel.sync-animate { animation:alpha-sync-glow .85s ease-out; }
+  .sync-trigger.sync-animate svg { animation:alpha-sync-turn .72s cubic-bezier(.2,.7,.2,1); }
+  .map-image.awaiting-marker.is-visible:not([data-loading]) .map-marker g {
+    animation:alpha-pin-drop 1.85s .25s cubic-bezier(.32,.1,.4,1) both;
+  }
+  .map-image.awaiting-marker.is-visible:not([data-loading]) .map-marker g > circle:first-child {
+    transform-box:view-box; transform-origin:400px 220px;
+    animation:alpha-pin-ripple 1.4s 1.5s ease-out both;
+  }
+}
+@media(pointer:coarse) and (prefers-reduced-motion:no-preference) {
+  .hero .copy>* { animation-duration:.7s; }
+  .hero-line > * { animation-duration:.95s; }
+  .hero-figure { animation-duration:.9s; }
+  .will-reveal { transform:translate3d(0,25px,0); transition-duration:.72s; }
+  .will-reveal.is-visible,.will-reveal:focus-within { transform:none; }
+  .service-grid article:active .icon-tile { transform:translateY(-3px) scale(.93); }
+  .workspace :is(button:not(:disabled,.cal-day),.btn):active,.booking-cta:active { transform:scale(.96); }
+  .calendar-changing { animation-duration:.5s; }
+  .map-image.awaiting-marker.is-visible:not([data-loading]) .map-marker g { animation-duration:2.1s; }
+  .map-image.awaiting-marker.is-visible:not([data-loading]) .map-marker g > circle:first-child { animation-delay:1.67s; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .will-reveal { opacity:1!important; transform:none!important; }
+  .map-image .map-marker { opacity:1!important; }
+  .map-image .map-marker g { animation:none!important; transform:none!important; }
+}
