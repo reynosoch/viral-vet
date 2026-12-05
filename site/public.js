@@ -72,6 +72,7 @@
     return '<div class="review-content">'+visual+'<div class="slide-copy"><p class="slide-label">'+item.label+'</p><h3>'+item.title+'</h3><p>'+item.body+'</p>'+sourceLink(reviewsSource,item.score?'Consultar el corte histórico':'Leer opinión en la fuente')+'</div></div>';
   }
   const reduced=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let stopRotation;
   function setupCarousel(root) {
     const isHistory=root.dataset.carousel==='history';
     const data=isHistory?history:reviews;
@@ -118,6 +119,43 @@
     });
     track.addEventListener('scroll',()=>{if(!pendingFrame) pendingFrame=requestAnimationFrame(update);},{passive:true});
     update();
+    if (!isHistory || !('IntersectionObserver' in window)) return;
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'rotation-toggle';
+    root.querySelector('.carousel-arrows').prepend(toggle);
+    let enabled = true, visible = false, timer;
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    function schedule() {
+      clearTimeout(timer);
+      root.querySelector('[role=status]').setAttribute('aria-live', enabled && !motion.matches ? 'off' : 'polite');
+      toggle.hidden = motion.matches;
+      toggle.textContent = enabled ? 'Pausar' : 'Reanudar';
+      toggle.setAttribute('aria-label', toggle.textContent + ' avance automático');
+      if (!enabled || !visible || motion.matches || document.hidden) return;
+      timer = setTimeout(() => {
+        go((current() + 1) % slides.length);
+        schedule();
+      }, 6000);
+    }
+    function pause() { enabled = false; schedule(); }
+    root.addEventListener('focusin', event => { if (event.target !== toggle) pause(); });
+    root.addEventListener('pointerdown', event => { if (!toggle.contains(event.target)) pause(); });
+    toggle.addEventListener('click', () => { enabled = !enabled; schedule(); });
+    const visibility = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting && entry.intersectionRatio >= .4;
+      schedule();
+    }, {threshold:[0,.4]});
+    visibility.observe(root);
+    motion.addEventListener('change', schedule);
+    document.addEventListener('visibilitychange', schedule);
+    stopRotation = () => {
+      clearTimeout(timer);
+      visibility.disconnect();
+      motion.removeEventListener('change', schedule);
+      document.removeEventListener('visibilitychange', schedule);
+    };
+    schedule();
   }
   function setupMedia(root) {
     for(const frame of root.querySelectorAll('[data-loading]')) {
@@ -129,9 +167,24 @@
     }
   }
   let observer;
-  function init(root) {
+  function dispose() {
     observer?.disconnect();
+    stopRotation?.();
+    stopRotation = undefined;
+  }
+  function init(root) {
     expandIcons(root);
+    const cta=root.querySelector('.booking-cta');
+    cta?.addEventListener('pointerenter', event => {
+      if (event.pointerType !== 'mouse' || reduced()) return;
+      for (const animation of cta.getAnimations()) {
+        if (animation.animationName === 'booking-shake') animation.cancel();
+      }
+      cta.animate([
+        {transform:'none'}, {transform:'translateX(-4px) rotate(-1.5deg)'},
+        {transform:'translateX(4px) rotate(1.5deg)'}, {transform:'translateX(-2px)'}, {transform:'none'}
+      ], {duration:430, easing:'ease-in-out'});
+    });
     root.querySelectorAll('[data-carousel]').forEach(setupCarousel);
     setupMedia(root);
     if(!reduced() && 'IntersectionObserver' in window) {
@@ -142,6 +195,8 @@
         }
       },{threshold:.05});
       root.querySelectorAll('.reveal').forEach(node=>{node.classList.add('will-reveal');observer.observe(node);});
+      const map=root.querySelector('.map-image');
+      if(map) { map.classList.add('awaiting-marker'); observer.observe(map); }
     }
   }
   document.querySelector('.skip').addEventListener('click',event=>{
@@ -171,5 +226,5 @@
   mobile.addEventListener('click',()=>menu(false));
   document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!mobile.hidden){menu(false);toggle.focus();}});
   window.addEventListener('hashchange',()=>menu(false));
-  window.AlphaPublic={init};
+  window.AlphaPublic={init,dispose};
 })();

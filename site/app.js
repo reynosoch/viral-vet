@@ -68,10 +68,10 @@ function layout(title, body, section) {
   const nav = section ? `<nav class="tabs" aria-label="Panel de recepción">${tabs}</nav>` : '';
   main.innerHTML = `<section class="workspace" data-screen="${escapeHtml(route)}">
     <a class="back" href="#inicio">${icon('arrow-left')} Inicio</a>
-    <div class="desk-heading">
+    ${nav}<div class="desk-heading">
       <p class="eyebrow">${section ? 'PANEL DE RECEPCIÓN' : 'AGENDA DE EJEMPLO'}</p>
       <h1>${title}</h1>
-    </div>${nav}${body}</section>`;
+    </div>${body}</section>`;
   const workspace = main.firstElementChild;
   if (lastScreen !== route) workspace.classList.add('screen-enter');
   lastScreen = route;
@@ -244,6 +244,7 @@ main.addEventListener('keydown', event => {
   reception({focusSelector:'[data-day="'+agenda.selected+'"]',slide:periodChanged?Math.sign(increments[event.key]):0});
 });
 function render(){
+  window.AlphaPublic?.dispose();
   const [route,id,date]=location.hash.slice(1).split('/');
   if(route==='cita')appointment(id,date);
   else if(route==='editar'&&/^\d+$/.test(id))appointment(null,null,Number(id));

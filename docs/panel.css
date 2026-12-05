@@ -124,7 +124,7 @@
 @keyframes check-in { from { stroke-dashoffset: 32; } to { stroke-dashoffset: 0; } }
 @keyframes skeleton-pulse { 50% { opacity: .65; } }
 @media (prefers-reduced-motion: no-preference) {
-  .screen-enter { animation: panel-in .23s ease-out both; }
+  .screen-enter:not(:has(.tabs)) { animation: panel-in .23s ease-out both; }
   .calendar-changing { animation: calendar-in .22s ease-out; }
   .success-mark :is(path,polyline) { stroke-dasharray: 32; animation: check-in .42s ease-out both; }
 }
