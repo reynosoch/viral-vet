@@ -1,0 +1,1 @@
+{"name":"viral-vet","version":"1.0.0","private":true,"scripts":{"build":"node --check site/app.js && node build.mjs"}}
