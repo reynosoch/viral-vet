@@ -7,10 +7,12 @@
   <meta name="robots" content="noindex,nofollow">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'">
   <title>Alpha Clínica Veterinaria · Propuesta digital</title>
+  <script src="theme.js"></script>
   <link rel="icon" href="alpha-avatar.webp">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="public.css">
   <link rel="stylesheet" href="panel.css">
+  <link rel="stylesheet" href="appearance.css">
   <script defer src="public.js"></script>
   <script defer src="app.js"></script>
 </head>
@@ -23,6 +25,7 @@
       <nav class="primary-nav" aria-label="Principal">
         <a href="#servicios">Servicios</a><a href="#clinica">La clínica</a><a href="#ubicacion">Ubicación</a>
         <a class="portal" href="#recepcion"><span data-icon="calendar"></span> Recepción</a>
+        <button class="theme-toggle icon-btn" type="button" aria-label="Modo noche" aria-pressed="false"><span class="day-icon" data-icon="sun"></span><span class="night-icon" data-icon="moon"></span></button>
         <button type="button" class="nav-toggle icon-btn" aria-expanded="false" aria-controls="mobile-links" aria-label="Abrir navegación"><span data-icon="menu"></span></button>
       </nav>
     </div>
@@ -40,14 +43,14 @@
     <section class="hero">
       <div class="copy">
         <p class="eyebrow"><i></i> MEDICINA VETERINARIA <b>·</b> CHIHUAHUA</p>
-        <h1>El trato humano<br><em>para su mascota.</em></h1>
+        <h1><span class="hero-line"><span>El trato humano</span></span> <span class="hero-line"><em>para su mascota.</em></span></h1>
         <p class="lead">Consulta, prevención y seguimiento para perros y gatos. Acompañamos a tu familia en cada etapa de su vida.</p>
         <div class="actions"><a class="btn" href="#cita">Solicitar una cita <span data-icon="arrow-right"></span></a><a class="text-link" href="#servicios">Conocer servicios <span data-icon="arrow-down"></span></a></div>
         <div class="hero-note"><span data-icon="circle-check"></span> Recepción confirma cada solicitud de ejemplo.</div>
       </div>
       <figure class="hero-figure">
         <div class="media-frame hero-photo" data-loading><img src="companeros.webp" width="1100" height="733" fetchpriority="high" alt="Un perro con pañoleta azul junto a un gato atigrado"></div>
-        <figcaption><span><span data-icon="paw"></span> Perros y gatos</span><small>Fotografía ilustrativa</small></figcaption>
+        <figcaption><span><span data-icon="paw"></span> Perros y gatos</span><svg class="pulse-trace" viewBox="0 0 100 22" fill="none" aria-hidden="true"><path pathLength="1" d="M1 13h22l5-3 5 3h7l4-10 5 17 5-10 4 3h9l5-3 5 3h22"/></svg><small>Fotografía ilustrativa</small></figcaption>
       </figure>
     </section>
     <aside class="clinic-facts" aria-label="Datos de la clínica">
