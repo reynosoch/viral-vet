@@ -1,5 +1,5 @@
 # Alpha Clínica Veterinaria
-Prototipo comercial no oficial en español. Todos los pacientes, familias, citas, fechas e historiales son ficticios. La fotografía es ilustrativa. El sitio funciona sin servidor de datos, sin formularios externos y sin conexión a WhatsApp.
+Demo pública en [GitHub Pages](https://reynosoch.github.io/viral-vet/). Prototipo comercial no oficial en español. Todos los pacientes, familias, citas, fechas e historiales son ficticios. La fotografía es ilustrativa. El sitio funciona sin servidor de datos, sin formularios externos y sin conexión a WhatsApp.
 
 ## Probar la demo
 1. En Inicio, selecciona Solicitar una cita y elige un paciente, servicio y horario de ejemplo.
@@ -12,12 +12,19 @@ Los cambios se guardan en la sesión de la pestaña y sobreviven a una recarga. 
 ## Compilar y publicar
 Usa Node.js 18 o posterior. Ejecuta `npm run build` y sirve la carpeta `docs` con un servidor estático. GitHub Pages publica desde `main /docs`. Los archivos de trabajo están en `site`.
 
-## Auditoría y personalización Alpha
-- Marca: imagen de perfil de WhatsApp proporcionada por el usuario (recorte de la captura, resolución limitada), sin inventar un símbolo. No es un archivo maestro autorizado; solicitarlo antes de la publicación oficial.
-- Paleta propuesta a partir de la referencia: #8DBEE4, #286B9B, #173C56, #EAF4FA, #FAFCFD, #293D49.
-- Historia y eslogan: archivo de publicaciones de Alpha: https://www.findhealthclinics.org/MX/Chihuahua/269801533034821/Alpha-Hospital-Veterinario%3A-el-trato-humano-para-su-mascota (31 años en octubre de 2025; apertura de 1994). La identidad histórica se compara con https://d3ekkvinch1ig5.cloudfront.net/dog-service/638905303.png, imagen alojada por tercero; no se usa esa imagen en el sitio.
-- Dirección Ocampo 806 y valoración 4.6/210 en corte 1-sep-2026: https://www.clubmascotahospital.com/lugares/alpha-clinica-veterinaria/ ; teléfono 614 230 8484 en https://www.zonacomercial.com.mx/chihuahua/alpha-clinica-veterinaria/ y contacto de WhatsApp confirmado por el usuario. No publicar horarios ni tratar la calificación como vigente sin confirmación. Medicina felina y cirugía son categorías de demostración basadas en la investigación, a validar con la clínica.
-- La demo resuelve las necesidades de auditoría: información concentrada, solicitud de citas, confirmación humana, expedientes ficticios y recordatorios simulados. No utiliza WhatsApp real ni datos personales; producción requeriría consentimiento y validación de la clínica.
+## Portada, historia y ubicación
+
+La identidad visual conserva el avatar de referencia y la paleta de azules de Alpha. Los iconos SVG comparten trazo y color con sus controles. Los carruseles de historia y reputación se pueden recorrer con gestos, botones, indicadores o teclado. Cada referencia enlaza su fuente. El corte histórico de reputación incluye la fecha y el directorio que lo publicó.
+
+El plano de Ocampo 806 se sirve como un recurso local. Contiene geometría real de OpenStreetMap, atribución y un pin en 28.6387614, −106.0849550. El botón **Cómo llegar** abre Google Maps con ese destino y deja al visitante elegir el origen.
+
+La [documentación de fuentes y permisos](FUENTES.md) recoge el origen del avatar, la fotografía ilustrativa de portada, la cartografía, las publicaciones y las reseñas. Las publicaciones externas quedan enlazadas cuando su material fotográfico carece de autorización comprobada.
+
+## Interacción y accesibilidad
+
+Los horarios son opciones de selección única accesibles con teclado. La interfaz muestra confirmaciones visuales y respeta la preferencia de movimiento reducido. Los dispositivos compatibles pueden vibrar al seleccionar un horario, registrar, confirmar o reprogramar una cita, completar una consulta o simular un recordatorio. La demo funciona con la vibración desactivada o ausente.
+
+Las imágenes reservan su espacio durante la carga. Las vistas del panel utilizan datos locales, con indicadores de carga únicamente mientras haya recursos pendientes.
 
 ## Agenda de recepción (demo)
 - Calendario mensual/semanal, fecha seleccionable, lista de citas, navegación y filtros por paciente/familia, servicio y estado.

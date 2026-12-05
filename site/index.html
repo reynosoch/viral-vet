@@ -1,34 +1,91 @@
 <!doctype html>
 <html lang="es-MX">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#EAF4FA"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'"><title>Alpha Clínica Veterinaria · Propuesta digital</title><link rel="icon" href="alpha-avatar.webp"><link rel="stylesheet" href="style.css"><script defer src="app.js"></script></head>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#EAF4FA">
+  <meta name="robots" content="noindex,nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'">
+  <title>Alpha Clínica Veterinaria · Propuesta digital</title>
+  <link rel="icon" href="alpha-avatar.webp">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="public.css">
+  <link rel="stylesheet" href="panel.css">
+  <script defer src="public.js"></script>
+  <script defer src="app.js"></script>
+</head>
 <body>
-<a class="skip" href="#principal">Saltar al contenido</a>
-<aside class="notice">VIRAL STUDIO <b>·</b> Propuesta digital no oficial <b>·</b> Sin datos ni envíos reales</aside>
-<header><div class="shell bar">
-<a class="brand" href="#inicio" aria-label="Alpha Clínica Veterinaria, inicio"><img src="alpha-avatar.webp" alt="" width="58" height="58"><span>ALPHA<small>CLÍNICA VETERINARIA</small></span></a>
-<nav aria-label="Principal"><a href="#servicios">Servicios</a><a href="#clinica">La clínica</a><a href="#ubicacion">Ubicación</a><a class="portal" href="#recepcion">Recepción <span aria-hidden="true">↗</span></a></nav>
-</div></header>
-<main id="principal" tabindex="-1" class="shell"></main>
-<footer><div class="shell footer-grid"><div class="brand"><img src="alpha-avatar.webp" alt="" width="44" height="44"><span>ALPHA<small>CLÍNICA VETERINARIA</small></span></div><div>Chihuahua, Chihuahua · Propuesta de Viral Studio<br><small>Identidad de referencia y datos públicos sujetos a validación. No es el sitio oficial.</small></div><a class="sub" href="#recepcion">Explorar panel ↗</a></div></footer>
-<template id="home">
-<section class="hero">
-<div class="copy"><p class="eyebrow"><i></i> MEDICINA VETERINARIA · CHIHUAHUA</p>
-<h1>El trato humano<br><em>para su mascota.</em></h1>
-<p class="lead">Cuidado integral para perros y gatos. Desde su primera consulta hasta sus revisiones y vacunas, una atención cercana en cada etapa de su vida.</p>
-<div class="actions"><a class="btn" href="#cita">Solicitar una cita <span aria-hidden="true">↗</span></a><a class="sub" href="#servicios">Conocer servicios ↓</a></div>
-<div class="hero-note"><span class="pulse"></span> Recepción confirma la disponibilidad de cada cita.</div></div>
-<figure class="hero-figure"><img src="companeros.webp" alt="Un perro con pañoleta azul junto a un gato atigrado"><figcaption><span>01 / CUIDADO INTEGRAL</span><small>Fotografía ilustrativa</small></figcaption></figure>
-</section>
-<section class="trust" aria-label="Historia y reputación"><div><strong>1994</strong><span>Apertura histórica de Alpha*</span></div><div><strong>4.6 <small>★</small></strong><span>Valoración en directorios*</span></div><div><strong>210</strong><span>Opiniones en corte de septiembre 2026*</span></div><p>* Referencias públicas históricas, no verificadas directamente en Maps al día de hoy.</p></section>
-<section id="servicios" class="section"><div class="section-heading"><div><p class="eyebrow"><i></i> SERVICIOS VETERINARIOS</p><h2>Una vida más sana,<br>juntos.</h2></div><p>Una propuesta para reunir en un solo lugar la información de sus servicios y facilitar el contacto con recepción.</p></div>
-<div class="cards">
-<article><span class="service-no">01 / CONSULTA</span><svg class="service-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 8v14a10 10 0 0 0 20 0V8M7 8h6m14 0h6M19 32v3a8 8 0 0 0 16 0v-5"/><circle cx="35" cy="25" r="5"/></svg><h3>Consulta general</h3><p>Evaluación y orientación para el bienestar cotidiano de perros y gatos.</p><a href="#cita/consulta">Solicitar consulta <span>↗</span></a></article>
-<article><span class="service-no">02 / PREVENCIÓN</span><svg class="service-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 32 16-16m-5-5 10 10M32 6l10 10m-5-5 5-5M16 32l-5 5m-5 5 5-5m7-18 11 11-10 10-11-11z"/></svg><h3>Vacunación</h3><p>Organiza el esquema preventivo y las próximas fechas de refuerzo con recepción.</p><a href="#cita/vacuna">Solicitar vacuna <span>↗</span></a></article>
-<article><span class="service-no">03 / FELINOS</span><svg class="service-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 23 7 8l13 8h8L41 8l-2 15c2 14-6 18-15 18S7 37 9 23Z"/><path d="M15 25h3m12 0h3m-12 6 3 3 3-3m-3 3v3"/></svg><h3>Medicina felina</h3><p>Atención cuidadosa y seguimiento de las necesidades particulares de los gatos.</p><a href="#cita/felina">Solicitar valoración <span>↗</span></a></article>
-<article><span class="service-no">04 / CIRUGÍA</span><svg class="service-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 41 8 25C-3 13 13 3 24 16 35 3 51 13 40 25L24 41Z"/><path d="M5 26h12l4-7 6 12 4-5h12"/></svg><h3>Cirugía y seguimiento</h3><p>Consulta con el equipo sobre la valoración previa y cuidados posteriores.</p><a href="#cita/seguimiento">Solicitar revisión <span>↗</span></a></article>
-</div></section>
-<section id="clinica" class="section story"><div class="story-brand"><img src="alpha-avatar.webp" alt="Imagen de perfil de Alpha en WhatsApp"><span>ALPHA</span><small>EL TRATO HUMANO PARA SU MASCOTA</small></div><div class="story-text"><p class="eyebrow"><i></i> UNA HISTORIA EN CHIHUAHUA</p><h2>El cuidado empieza<br>con la confianza.</h2><p>Las publicaciones históricas de Alpha recuerdan la apertura de la clínica en 1994 y su compromiso con la salud de perros y gatos. La propuesta digital conserva esa esencia: una comunicación cercana y un seguimiento que no termine al salir de consulta.</p><a class="sub" href="#ubicacion">Información de la clínica ↓</a></div></section>
-<section class="section digital"><div class="section-heading"><div><p class="eyebrow"><i></i> LA PROPUESTA DIGITAL</p><h2>Menos llamadas.<br>Más tiempo para cuidar.</h2></div><p>Un flujo pensado para que la clínica conserve el control de las solicitudes y el seguimiento de vacunas.</p></div><div class="flow-cards"><article><span>01</span><h3>Solicita</h3><p>El cliente elige un servicio, fecha y horario de ejemplo.</p><a href="#cita">Probar agenda ↗</a></article><article><span>02</span><h3>Confirma</h3><p>Recepción revisa la solicitud antes de aprobarla.</p><a href="#recepcion">Probar recepción ↗</a></article><article><span>03</span><h3>Da seguimiento</h3><p>Consulta próximas vacunas y simula un aviso de WhatsApp.</p><a href="#vacunas">Probar recordatorio ↗</a></article></div></section>
-<section id="ubicacion" class="section location"><div><p class="eyebrow"><i></i> EL PALOMAR · CHIHUAHUA</p><h2>Visita Alpha.</h2><p>Dirección localizada en directorios: Calle lateral de Melchor Ocampo 806, colonia El Palomar, C.P. 31204.</p><p class="phone">614 230 8484</p><p class="muted">Número coincidente con el contacto de WhatsApp. Horarios y domicilio sujetos a confirmación por la clínica; otros registros muestran direcciones distintas.</p></div><div class="location-card"><span class="pin" aria-hidden="true">⌖</span><h3>Encuéntranos en Chihuahua</h3><p>Consulta la ficha de referencia para confirmar la ubicación antes de tu visita.</p><a class="btn" href="https://www.google.com/maps/place/?q=place_id%3AChIJ____T11C6oYR8LgwbxeZrJc" target="_blank" rel="noopener noreferrer">Consultar mapa ↗</a></div></section>
-<section class="endcap"><div><p class="eyebrow">ATENCIÓN · PREVENCIÓN · SEGUIMIENTO</p><h2>Su próxima consulta,<br>más cerca de ti.</h2></div><a class="btn light" href="#cita">Probar agenda de Alpha ↗</a></section>
-</template></body></html>
+  <a class="skip" href="#principal">Saltar al contenido</a>
+  <aside class="notice">Propuesta digital no oficial <b>·</b> Citas y mensajes simulados</aside>
+  <header class="site-header">
+    <div class="shell bar">
+      <a class="brand" href="#inicio" title="Volver al inicio"><img src="alpha-avatar.webp" alt="" width="52" height="52"><span>ALPHA<small>CLÍNICA VETERINARIA</small></span></a>
+      <nav class="primary-nav" aria-label="Principal">
+        <a href="#servicios">Servicios</a><a href="#clinica">La clínica</a><a href="#ubicacion">Ubicación</a>
+        <a class="portal" href="#recepcion"><span data-icon="calendar"></span> Recepción</a>
+        <button type="button" class="nav-toggle icon-btn" aria-expanded="false" aria-controls="mobile-links" aria-label="Abrir navegación"><span data-icon="menu"></span></button>
+      </nav>
+    </div>
+    <nav id="mobile-links" class="shell mobile-links" aria-label="Secciones" hidden>
+      <a href="#servicios">Servicios</a><a href="#clinica">La clínica</a><a href="#opiniones">Opiniones</a><a href="#ubicacion">Ubicación</a>
+    </nav>
+  </header>
+  <main id="principal" tabindex="-1" class="shell"></main>
+  <footer><div class="shell footer-grid">
+    <a href="#inicio" class="brand" title="Volver al inicio"><img src="alpha-avatar.webp" alt="" width="44" height="44"><span>ALPHA<small>CLÍNICA VETERINARIA</small></span></a>
+    <div>Chihuahua, Chihuahua<br><small>Propuesta digital no oficial de Viral Studio.</small></div>
+    <a class="text-link" href="#recepcion">Explorar recepción <span data-icon="arrow-right"></span></a>
+  </div></footer>
+  <template id="home">
+    <section class="hero">
+      <div class="copy">
+        <p class="eyebrow"><i></i> MEDICINA VETERINARIA <b>·</b> CHIHUAHUA</p>
+        <h1>El trato humano<br><em>para su mascota.</em></h1>
+        <p class="lead">Consulta, prevención y seguimiento para perros y gatos. Acompañamos a tu familia en cada etapa de su vida.</p>
+        <div class="actions"><a class="btn" href="#cita">Solicitar una cita <span data-icon="arrow-right"></span></a><a class="text-link" href="#servicios">Conocer servicios <span data-icon="arrow-down"></span></a></div>
+        <div class="hero-note"><span data-icon="circle-check"></span> Recepción confirma cada solicitud de ejemplo.</div>
+      </div>
+      <figure class="hero-figure">
+        <div class="media-frame hero-photo" data-loading><img src="companeros.webp" width="1100" height="733" fetchpriority="high" alt="Un perro con pañoleta azul junto a un gato atigrado"></div>
+        <figcaption><span><span data-icon="paw"></span> Perros y gatos</span><small>Fotografía ilustrativa</small></figcaption>
+      </figure>
+    </section>
+    <aside class="clinic-facts" aria-label="Datos de la clínica">
+      <div><span data-icon="history"></span><p><small>Trayectoria</small><strong>Desde 1994</strong></p></div>
+      <div><span data-icon="pin"></span><p><small>Ubicación</small><strong>El Palomar, Chihuahua</strong></p></div>
+      <div><span data-icon="phone"></span><p><small>Teléfono de la clínica</small><strong>614 230 8484</strong></p></div>
+    </aside>
+    <section id="servicios" class="section public-section">
+      <div class="section-heading reveal"><div><p class="eyebrow"><i></i> SERVICIOS VETERINARIOS</p><h2>El cuidado que necesitan.</h2></div><p>Elige el motivo de tu visita para explorar la agenda de ejemplo.</p></div>
+      <div class="cards service-grid">
+        <article class="reveal"><span class="icon-tile" data-icon="stethoscope"></span><h3>Consulta general</h3><p>Una revisión para conocer cómo se siente tu compañero y resolver tus dudas.</p><a href="#cita/consulta">Solicitar consulta <span data-icon="arrow-right"></span></a></article>
+        <article class="reveal"><span class="icon-tile" data-icon="syringe"></span><h3>Vacunación</h3><p>Revisa el calendario preventivo y organiza la próxima visita de refuerzo.</p><a href="#cita/vacuna">Solicitar vacuna <span data-icon="arrow-right"></span></a></article>
+        <article class="reveal"><span class="icon-tile" data-icon="cat"></span><h3>Medicina felina</h3><p>Una valoración que toma en cuenta las necesidades particulares de tu gato.</p><a href="#cita/felina">Solicitar valoración <span data-icon="arrow-right"></span></a></article>
+        <article class="reveal"><span class="icon-tile" data-icon="heart-pulse"></span><h3>Cirugía y seguimiento</h3><p>Consulta las opciones de valoración previa y los cuidados posteriores.</p><a href="#cita/seguimiento">Solicitar revisión <span data-icon="arrow-right"></span></a></article>
+      </div>
+    </section>
+    <section id="clinica" class="section public-section gallery-section" aria-labelledby="history-title">
+      <div class="section-heading reveal"><div><p class="eyebrow"><i></i> ARCHIVO DE LA CLÍNICA</p><h2 id="history-title">Conoce Alpha.</h2></div><p>Historias de la clínica y su comunidad en Chihuahua, con enlaces a las publicaciones de referencia.</p></div>
+      <div class="carousel history-carousel" data-carousel="history"></div>
+    </section>
+    <section id="opiniones" class="section public-section" aria-labelledby="reviews-title">
+      <div class="section-heading reveal"><div><p class="eyebrow"><i></i> REPUTACIÓN PÚBLICA</p><h2 id="reviews-title">Opiniones sobre Alpha.</h2></div><p>Referencias públicas sobre la experiencia de las familias en la clínica de Ocampo.</p></div>
+      <div class="carousel review-carousel" data-carousel="reviews"></div>
+      <a class="text-link review-link" href="https://www.google.com/maps/search/?api=1&amp;query=Alpha+Cl%C3%ADnica+Veterinaria%2C+Chihuahua&amp;query_place_id=ChIJ____T11C6oYR8LgwbxeZrJc" target="_blank" rel="noopener noreferrer">Ver opiniones en Google <span data-icon="external"></span></a>
+    </section>
+    <section id="ubicacion" class="section public-section location" aria-labelledby="location-title">
+      <div class="reveal"><p class="eyebrow"><i></i> EL PALOMAR · CHIHUAHUA</p><h2 id="location-title">Visita Alpha.</h2>
+        <address><p><span data-icon="pin"></span><span>Calle Lateral de Melchor Ocampo 806<br>Col. El Palomar, C.P. 31204<br>Chihuahua, Chihuahua</span></p><p><span data-icon="phone"></span><span>614 230 8484</span></p></address>
+        <a class="btn" href="https://www.google.com/maps/dir/?api=1&amp;destination=28.6387614%2C-106.0849550" target="_blank" rel="noopener noreferrer"><span data-icon="navigation"></span> Cómo llegar</a>
+      </div>
+      <figure class="map-card"><div class="media-frame map-image" data-loading><img src="map.svg" width="800" height="440" loading="lazy" alt="Mapa del entorno de Alpha Clínica Veterinaria en Ocampo 806, El Palomar"></div><figcaption><strong>Alpha Clínica Veterinaria</strong><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a></figcaption></figure>
+    </section>
+    <section class="section public-section digital"><div class="section-heading reveal"><div><p class="eyebrow"><i></i> LA PROPUESTA DIGITAL</p><h2>De la cita al seguimiento.</h2></div><p>Recorre la demo con pacientes ficticios. Los cambios se conservan durante la sesión.</p></div>
+      <div class="flow-cards">
+        <article class="reveal"><span data-icon="calendar"></span><h3>Solicita una cita</h3><p>Elige un paciente, un servicio y un horario disponible.</p><a href="#cita">Probar agenda <span data-icon="arrow-right"></span></a></article>
+        <article class="reveal"><span data-icon="clipboard"></span><h3>Confirma en recepción</h3><p>Revisa las solicitudes y organiza la jornada en el calendario.</p><a href="#recepcion">Probar recepción <span data-icon="arrow-right"></span></a></article>
+        <article class="reveal"><span data-icon="bell"></span><h3>Da seguimiento</h3><p>Consulta las próximas vacunas y simula un recordatorio.</p><a href="#vacunas">Probar recordatorio <span data-icon="arrow-right"></span></a></article>
+      </div>
+    </section>
+  </template>
+</body></html>

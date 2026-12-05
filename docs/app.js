@@ -46,9 +46,43 @@ try {
 } catch { /* In restricted browsers the demo works in memory. */ }
 function save(){try{sessionStorage.setItem(key,JSON.stringify(state));}catch{/* Keep the active session usable. */}}
 const sections = {recepcion:'Agenda y recepción', pacientes:'Pacientes', vacunas:'Vacunación', recordatorios:'Recordatorios'};
-function layout(title,body,section){
-  const nav = section ? '<nav class="tabs" aria-label="Panel de recepción">'+Object.entries(sections).map(([id,label])=>'<a href="#'+id+'" '+(id===section?'aria-current="page"':'')+'>'+label+'</a>').join('')+'</nav>' : '';
-  main.innerHTML='<section class="workspace"><a class="back" href="#inicio">← Inicio</a><p class="eyebrow"><i></i>'+(section?'ALPHA · RECEPCIÓN DE EJEMPLO':'ALPHA · CITAS DE EJEMPLO')+'</p><h1>'+title+'</h1>'+nav+body+'</section>';
+const sectionIcons = {recepcion:'calendar', pacientes:'folder', vacunas:'syringe', recordatorios:'bell'};
+const icon = (name, css) => window.alphaIcon(name, css);
+const hapticPatterns = {slot:8, registered:[14,36,18], confirmed:14, rescheduled:[10,32,10], completed:[14,36,18], reminder:12};
+
+function haptic(action) {
+  // All actions also update their visible state, including when vibration is unavailable.
+  try {
+    if (typeof navigator.vibrate === 'function' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      navigator.vibrate(hapticPatterns[action]);
+    }
+  } catch { /* Device policy may disallow vibration. */ }
+}
+
+let lastScreen = '';
+function layout(title, body, section) {
+  const route = location.hash.slice(1).split('/')[0];
+  const tabs = Object.entries(sections).map(([id, label]) =>
+    `<a href="#${id}" ${id === section ? 'aria-current="page"' : ''}>${icon(sectionIcons[id])}<span>${label}</span></a>`
+  ).join('');
+  const nav = section ? `<nav class="tabs" aria-label="Panel de recepción">${tabs}</nav>` : '';
+  main.innerHTML = `<section class="workspace" data-screen="${escapeHtml(route)}">
+    <a class="back" href="#inicio">${icon('arrow-left')} Inicio</a>
+    <div class="desk-heading">
+      <p class="eyebrow">${section ? 'PANEL DE RECEPCIÓN' : 'AGENDA DE EJEMPLO'}</p>
+      <h1>${title}</h1>
+    </div>${nav}${body}</section>`;
+  const workspace = main.firstElementChild;
+  if (lastScreen !== route) workspace.classList.add('screen-enter');
+  lastScreen = route;
+  // Session data is synchronous. Skeletons only appear while typography is actually loading.
+  if (document.fonts && document.fonts.status === 'loading') {
+    const surfaces = workspace.querySelectorAll('.metrics, .calendar-grid, .patient-sheet, .vaccine-list');
+    for (const surface of surfaces) surface.setAttribute('aria-busy', 'true');
+    document.fonts.ready.finally(() => {
+      for (const surface of surfaces) surface.removeAttribute('aria-busy');
+    });
+  }
 }
 function options(items,current){return items.map(([value,label])=>'<option value="'+value+'" '+(current===value?'selected':'')+'>'+label+'</option>').join('');}
 let agenda={selected:day(), view:'month', filter:'all', service:'all', search:''};
@@ -59,25 +93,50 @@ function appointment(reason,requestedDate,editIndex=-1){
   const initialDate=existing?.date||(validDate(requestedDate)&&requestedDate>=day()&&requestedDate<=day(90)?requestedDate:day(1));
   const dateMin=initialDate<day()?initialDate:day();
   const dateMax=initialDate>day(90)?initialDate:day(90);
-  layout(existing?'Reprogramar cita':'Solicitar una cita','<p>'+ (existing?'Actualiza el horario de esta solicitud. Los cambios son únicamente de demostración.':'Selecciona un servicio y un horario de demostración. Recepción conserva el control de la confirmación. No se solicitarán datos reales.')+'</p><form class="panel"><div class="grid"><label>Paciente<select name="pet">'+options(pets.map((p,i)=>[i,p.name+' · '+p.family]),existing?.pet)+'</select></label><label>Servicio<select name="reason">'+options(Object.entries(reasons),existing?.reason||reason)+'</select></label><label>Fecha<input required type="date" name="date" min="'+dateMin+'" max="'+dateMax+'" value="'+initialDate+'"></label><label>Hora<select name="time"></select></label></div><p class="availability" aria-live="polite"></p><p role="alert"></p><div class="actions"><button type="submit">'+(existing?'Guardar nueva fecha y hora':'Crear solicitud de ejemplo')+'</button><a class="sub" href="#recepcion">Volver a recepción</a></div></form>',existing?'recepcion':undefined);
-  const form=main.querySelector('form'), date=form.elements.date, time=form.elements.time, availability=form.querySelector('.availability');
-  function updateTimes(preferred){
+  const intro = existing
+    ? 'Elige la nueva fecha y hora. Recepción podrá confirmar el cambio.'
+    : 'Elige un paciente ficticio y el horario que prefieras. Recepción revisará la solicitud.';
+  layout(existing ? 'Reprogramar cita' : 'Solicitar una cita', `
+    <p class="desk-lead">${intro}</p>
+    <form class="panel booking">
+      <div class="booking-heading">${icon('calendar')}<h2>Datos de la cita</h2></div>
+      <div class="grid">
+        <label>Paciente<select name="pet">${options(pets.map((p,i)=>[i,p.name+' · '+p.family]),existing?.pet)}</select></label>
+        <label>Servicio<select name="reason">${options(Object.entries(reasons),existing?.reason||reason)}</select></label>
+        <label>Fecha<input required type="date" name="date" min="${dateMin}" max="${dateMax}" value="${initialDate}"></label>
+      </div>
+      <fieldset class="time-field"><legend>${icon('clock')} Horarios disponibles</legend>
+        <div class="slot-options"></div>
+      </fieldset>
+      <p class="availability" aria-live="polite"></p><p role="alert"></p>
+      <div class="actions"><button type="submit">${icon(existing?'edit':'calendar')}${existing?'Guardar nueva fecha y hora':'Crear solicitud de ejemplo'}</button>
+        <a class="sub" href="#recepcion">Volver a recepción</a></div>
+    </form>`, existing?'recepcion':undefined);
+  const form=main.querySelector('form'), date=form.elements.date;
+  function updateTimes(preferred) {
     const free=times.filter(t=>!slotOccupied(state.visits,{date:date.value,time:t},editIndex));
-    time.innerHTML=options(free.map(t=>[t,t]),preferred);
-    if(!free.length)time.innerHTML='<option value="">Sin horarios disponibles</option>';
-    form.querySelector('button[type=submit]').disabled=!free.length;
-    availability.textContent=free.length+' horarios disponibles de '+times.length+' · Agenda ficticia';
+    const selected=free.includes(preferred)?preferred:free[0];
+    form.querySelector('.slot-options').innerHTML=times.map(t => `<label class="slot">
+      <input type="radio" name="time" value="${t}" ${t===selected?'checked':''} ${free.includes(t)?'':'disabled'}>
+      <span>${t}</span></label>`).join('');
+    form.querySelector('[type=submit]').disabled=!free.length;
+    form.querySelector('.availability').textContent=free.length
+      ? free.length+' de '+times.length+' horarios disponibles.'
+      : 'Este día está completo. Selecciona otra fecha.';
   }
   updateTimes(existing?.time||'11:00');
-  date.onchange=()=>updateTimes(time.value);
+  form.addEventListener('change', event => {
+    if(event.target===date)updateTimes(form.elements.time?.value);
+    if(event.target.name==='time')haptic('slot');
+  });
   form.onsubmit=event=>{
     event.preventDefault();
     const fields=Object.fromEntries(new FormData(form));
-    const visit={...fields,pet:Number(fields.pet),status:existing?'Pendiente':'Pendiente'};
+    const visit={...fields,pet:Number(fields.pet),status:'Pendiente'};
     if(!validVisit(visit)||visit.date<dateMin||visit.date>dateMax){form.querySelector('[role=alert]').textContent='Revisa la fecha y el horario.';return}
     if(slotOccupied(state.visits,visit,editIndex)){form.querySelector('[role=alert]').textContent='Ese horario ya está ocupado. Elige otra fecha u hora.';return}
-    if(existing){state.visits[editIndex]=visit;agenda.selected=visit.date;agenda.filter='all';agenda.service='all';agenda.search='';agendaNotice='Cita reprogramada. Queda pendiente de nueva confirmación.';save();location.hash='recepcion';return}
-    state.visits.push(visit);save();agenda.selected=visit.date;agenda.filter='all';agenda.service='all';agenda.search='';location.hash='solicitud/'+(state.visits.length-1);
+    if(existing){haptic('rescheduled');state.visits[editIndex]=visit;agenda.selected=visit.date;agenda.filter='all';agenda.service='all';agenda.search='';agendaNotice='Cita reprogramada. Queda pendiente de nueva confirmación.';save();location.hash='recepcion';return}
+    state.visits.push(visit);save();haptic('registered');agenda.selected=visit.date;agenda.filter='all';agenda.service='all';agenda.search='';location.hash='solicitud/'+(state.visits.length-1);
   };
 }
 function visitSummary(v){return reasons[v.reason]+' · '+format(v.date)+' · '+v.time;}
@@ -92,57 +151,77 @@ const monthLabel=date=>new Intl.DateTimeFormat('es-MX',{month:'long',year:'numer
 const dayLabel=date=>new Intl.DateTimeFormat('es-MX',{weekday:'long',day:'numeric',month:'long'}).format(new Date(date+'T12:00:00'));
 function calendarCell(date,week=false){
   const items=orderedVisits(date),selected=date===agenda.selected,today=date===day(),outside=!week&&date.slice(0,7)!==agenda.selected.slice(0,7);
-  const title=dayLabel(date)+' · '+items.length+' citas';
-  return '<button type="button" class="cal-day'+(selected?' selected':'')+(today?' today':'')+(outside?' outside':'')+'" data-day="'+date+'" aria-label="'+escapeHtml(title)+'" aria-pressed="'+selected+'"><span class="cal-date">'+Number(date.slice(-2))+(today?'<small>Hoy</small>':'')+'</span><span class="cal-events">'+items.slice(0,week?7:3).map(({v})=>'<span class="cal-event '+statusClass(v.status)+'"><b>'+v.time+'</b> '+escapeHtml(pets[v.pet].name)+'</span>').join('')+(items.length>(week?7:3)?'<small class="more">+'+(items.length-(week?7:3))+' más</small>':'')+'</span><span class="cal-count">'+(items.length?items.length+' cita'+(items.length===1?'':'s'):'')+'</span></button>';
+  const fullDate = dayLabel(date);
+  return '<button type="button" class="cal-day'+(selected?' selected':'')+(today?' today':'')+(outside?' outside':'')+'" data-day="'+date+'" tabindex="'+(selected?0:-1)+'" aria-pressed="'+selected+'" '+(today?'aria-current="date"':'')+'><span class="sr-only">'+escapeHtml(fullDate)+'. </span><span class="cal-date">'+Number(date.slice(-2))+(today?'<small>Hoy</small>':'')+'</span><span class="cal-events">'+items.slice(0,week?7:3).map(({v})=>'<span class="cal-event '+statusClass(v.status)+'"><b>'+v.time+'</b> '+escapeHtml(pets[v.pet].name)+'</span>').join('')+(items.length>(week?7:3)?'<small class="more">+'+(items.length-(week?7:3))+' más</small>':'')+'</span><span class="cal-count">'+(items.length?items.length+' cita'+(items.length===1?'':'s'):'')+'</span></button>';
 }
 function visitCard(v,i){
   const actionLabels={'Confirmada':'Confirmar','En consulta':'Iniciar consulta','Completada':'Completar','No asistió':'No asistió','Cancelada':'Cancelar'};
+  const actionIcons={'Confirmada':'check','En consulta':'stethoscope','Completada':'circle-check','No asistió':'user','Cancelada':'x'};
   const available=transitions(v);
-  return '<article class="visit-card"><div class="visit-time"><strong>'+v.time+'</strong><span>'+escapeHtml(format(v.date))+'</span></div><div class="visit-info"><span class="pill state '+statusClass(v.status)+'">'+v.status+'</span><h3>'+escapeHtml(pets[v.pet].name)+'</h3><p>'+escapeHtml(reasons[v.reason])+' · '+escapeHtml(pets[v.pet].family)+'</p><a class="sub" href="#pacientes/'+v.pet+'">Ver expediente ↗</a></div><div class="visit-actions">'+available.map(s=>'<button type="button" class="'+(['Cancelada','No asistió'].includes(s)?'secondary':'')+'" data-transition="'+escapeHtml(s)+'" data-visit="'+i+'">'+actionLabels[s]+'</button>').join('')+(!terminalVisit(v)&&v.status!=='En consulta'?'<a class="btn secondary" href="#editar/'+i+'">Reprogramar</a>':'')+(v.status==='Confirmada'?'<button type="button" class="secondary" data-confirm-preview="'+i+'">Ver confirmación</button>':'')+'</div></article>';
+  return '<article class="visit-card" data-record="'+i+'"><div class="visit-time"><strong>'+v.time+'</strong><span>'+escapeHtml(format(v.date))+'</span></div><div class="visit-info"><span class="pill state '+statusClass(v.status)+'">'+v.status+'</span><h3>'+escapeHtml(pets[v.pet].name)+'</h3><p>'+escapeHtml(reasons[v.reason])+' · '+escapeHtml(pets[v.pet].family)+'</p><a class="sub" href="#pacientes/'+v.pet+'">Ver expediente '+icon('arrow-up-right')+'</a></div><div class="visit-actions">'+available.map(s=>'<button type="button" class="'+(['Cancelada','No asistió'].includes(s)?'secondary':'')+'" data-transition="'+escapeHtml(s)+'" data-visit="'+i+'">'+icon(actionIcons[s]) +actionLabels[s]+'</button>').join('')+(!terminalVisit(v)&&v.status!=='En consulta'?'<a class="btn secondary" href="#editar/'+i+'">'+icon('edit')+'Reprogramar</a>':'')+(v.status==='Confirmada'?'<button type="button" class="secondary" data-confirm-preview="'+i+'">'+icon('message')+'Ver confirmación</button>':'')+'</div></article>';
 }
-function metric(label,n){return '<div class="metric"><strong>'+n+'</strong><span>'+label+'</span></div>'}
-function reception(){
+const metricIcons = {'Citas de hoy':'calendar','Pendientes':'clock','En consulta':'stethoscope','Completadas':'circle-check','Vacunas próximas':'syringe','Próximas citas confirmadas':'calendar','Vacunas por revisar':'syringe','Recordatorios simulados':'message'};
+function metric(label,n){return '<div class="metric">'+icon(metricIcons[label])+'<strong>'+n+'</strong><span>'+label+'</span></div>'}
+function reception({focusSelector, slide} = {}) {
   const isWeek=agenda.view==='week';
   const visibleDates=isWeek?Array.from({length:7},(_,i)=>shiftDate(weekStart(agenda.selected),i)):monthDays(agenda.selected);
   const title=isWeek?format(visibleDates[0])+' – '+format(visibleDates[6]):monthLabel(agenda.selected);
   const rows=orderedVisits(agenda.view==='list'?null:agenda.selected);
-  const calendar=agenda.view==='list'?'':'<section class="calendar panel" aria-label="Calendario de citas"><div class="calendar-toolbar"><div><p class="eyebrow">AGENDA ALPHA</p><h2>'+escapeHtml(title)+'</h2></div><div class="cal-nav"><button type="button" class="secondary" data-calendar="prev" aria-label="Periodo anterior">‹</button><button type="button" class="secondary" data-calendar="today">Hoy</button><button type="button" class="secondary" data-calendar="next" aria-label="Periodo siguiente">›</button></div></div><div class="calendar-grid '+(isWeek?'week':'month')+'">'+weekdayShort.map(d=>'<div class="weekday">'+d+'</div>').join('')+visibleDates.map(d=>calendarCell(d,isWeek)).join('')+'</div><div class="cal-legend">'+statuses.map(s=>'<span><i class="'+statusClass(s)+'"></i>'+s+'</span>').join('')+'</div></section>';
-  const filter='<form class="agenda-filter panel"><label>Buscar paciente o familia<input name="search" placeholder="Ej. Mora, familia Nube" value="'+escapeHtml(agenda.search)+'"></label><label>Estado<select name="filter">'+options([['all','Todos'],...statuses.map(s=>[s,s])],agenda.filter)+'</select></label><label>Servicio<select name="service">'+options([['all','Todos'],...Object.entries(reasons)],agenda.service)+'</select></label><div class="filter-actions"><button type="submit">Filtrar</button><button type="button" class="secondary" data-calendar="reset">Limpiar</button></div></form>';
-  layout('Agenda y recepción','<div class="agenda-intro"><p>Organiza las solicitudes, controla la disponibilidad y acompaña cada consulta de Alpha.</p><a class="btn" href="#cita/consulta/'+(agenda.selected<day()?day():agenda.selected)+'">+ Nueva cita</a></div><div class="metrics agenda-metrics" aria-live="polite">'+[['Citas de hoy',state.visits.filter(v=>v.date===day()&&activeVisit(v)).length],['Pendientes',state.visits.filter(v=>v.status==='Pendiente').length],['En consulta',state.visits.filter(v=>v.status==='En consulta').length],['Completadas',state.visits.filter(v=>v.status==='Completada').length],['Vacunas próximas',pets.length-state.reminders.length]].map(([l,n])=>metric(l,n)).join('')+'</div>'+(agendaNotice?'<p class="status" role="status">'+escapeHtml(agendaNotice)+'</p>':'')+'<div class="agenda-views" role="group" aria-label="Vista del calendario">'+[['month','Mes'],['week','Semana'],['list','Todas las citas']].map(([v,l])=>'<button type="button" class="secondary'+(agenda.view===v?' active':'')+'" data-view="'+v+'" aria-pressed="'+(agenda.view===v)+'">'+l+'</button>').join('')+'</div>'+filter+calendar+'<section class="day-agenda"><div class="row day-head"><div><p class="eyebrow">DETALLE DE CITAS</p><h2>'+escapeHtml(agenda.view==='list'?'Todas las citas':dayLabel(agenda.selected))+'</h2></div><span class="pill">'+rows.length+' cita'+(rows.length===1?'':'s')+'</span></div><div class="visits">'+(rows.length?rows.map(({v,i})=>visitCard(v,i)).join(''):'<div class="empty-agenda">No hay citas que coincidan con esta selección.<br><a class="sub" href="#cita/consulta/'+(agenda.selected<day()?day():agenda.selected)+'">Registrar una cita de ejemplo ↗</a></div>')+'</div></section><dialog id="confirm-dialog" class="panel confirm-dialog"><div class="row"><h2>Confirmación de cita</h2><button type="button" class="secondary" data-close-dialog aria-label="Cerrar">×</button></div><div class="wa-preview"><div class="wa-head"><img src="alpha-avatar.webp" alt="">Alpha Clínica Veterinaria · Simulación</div><div class="wa-bubble"><p id="confirm-text"></p><small>Vista previa · No enviado</small></div></div><button type="button" data-close-dialog>Listo</button></dialog>','recepcion');
-  main.querySelector('.agenda-filter').onsubmit=e=>{e.preventDefault();const f=new FormData(e.currentTarget);agenda.search=String(f.get('search')||'').slice(0,100);agenda.filter=String(f.get('filter'));agenda.service=String(f.get('service'));reception()};
+  const calendar=agenda.view==='list'?'':'<section class="calendar panel" aria-label="Calendario de citas"><div class="calendar-toolbar"><div><p class="eyebrow">AGENDA ALPHA</p><h2>'+escapeHtml(title)+'</h2></div><div class="cal-nav"><button type="button" class="secondary" data-calendar="prev" aria-label="Periodo anterior">'+icon('chevron-left')+'</button><button type="button" class="secondary" data-calendar="today">Hoy</button><button type="button" class="secondary" data-calendar="next" aria-label="Periodo siguiente">'+icon('chevron-right')+'</button></div></div><div class="calendar-grid '+(isWeek?'week':'month')+'">'+weekdayShort.map(d=>'<div class="weekday">'+d+'</div>').join('')+visibleDates.map(d=>calendarCell(d,isWeek)).join('')+'</div><div class="cal-legend">'+statuses.map(s=>'<span><i class="'+statusClass(s)+'"></i>'+s+'</span>').join('')+'</div></section>';
+  const filter='<form class="agenda-filter panel"><label>Buscar paciente o familia<input name="search" placeholder="Ej. Mora, familia Nube" value="'+escapeHtml(agenda.search)+'"></label><label>Estado<select name="filter">'+options([['all','Todos'],...statuses.map(s=>[s,s])],agenda.filter)+'</select></label><label>Servicio<select name="service">'+options([['all','Todos'],...Object.entries(reasons)],agenda.service)+'</select></label><div class="filter-actions"><button type="submit">'+icon('filter')+'Filtrar</button><button type="button" class="secondary" data-calendar="reset">Limpiar</button></div></form>';
+  layout('Agenda y recepción','<div class="agenda-intro"><p>Organiza las solicitudes, controla la disponibilidad y acompaña cada consulta de Alpha.</p><a class="btn" href="#cita/consulta/'+(agenda.selected<day()?day():agenda.selected)+'">'+icon('plus')+'Nueva cita</a></div><div class="metrics agenda-metrics" aria-live="polite">'+[['Citas de hoy',state.visits.filter(v=>v.date===day()&&activeVisit(v)).length],['Pendientes',state.visits.filter(v=>v.status==='Pendiente').length],['En consulta',state.visits.filter(v=>v.status==='En consulta').length],['Completadas',state.visits.filter(v=>v.status==='Completada').length],['Vacunas próximas',pets.length]].map(([l,n])=>metric(l,n)).join('')+'</div>'+(agendaNotice?'<p class="status" role="status">'+escapeHtml(agendaNotice)+'</p>':'')+'<div class="agenda-views" role="group" aria-label="Vista del calendario">'+[['month','Mes'],['week','Semana'],['list','Todas las citas']].map(([v,l])=>'<button type="button" class="secondary'+(agenda.view===v?' active':'')+'" data-view="'+v+'" aria-pressed="'+(agenda.view===v)+'">'+icon(({month:'calendar',week:'clock',list:'list'})[v])+l+'</button>').join('')+'</div>'+filter+calendar+'<section class="day-agenda"><div class="row day-head"><div><p class="eyebrow">DETALLE DE CITAS</p><h2>'+escapeHtml(agenda.view==='list'?'Todas las citas':dayLabel(agenda.selected))+'</h2></div><span class="pill">'+rows.length+' cita'+(rows.length===1?'':'s')+'</span></div><div class="visits">'+(rows.length?rows.map(({v,i})=>visitCard(v,i)).join(''):'<div class="empty-agenda">No hay citas que coincidan con esta selección.<br><a class="sub" href="#cita/consulta/'+(agenda.selected<day()?day():agenda.selected)+'">Registrar una cita de ejemplo '+icon('arrow-right')+'</a></div>')+'</div></section><dialog id="confirm-dialog" aria-labelledby="confirm-title" class="panel confirm-dialog"><div class="row"><h2 id="confirm-title">Confirmación de cita</h2><button type="button" class="secondary" data-close-dialog aria-label="Cerrar">'+icon('x')+'</button></div><div class="wa-preview"><div class="wa-head"><img src="alpha-avatar.webp" alt="">Alpha Clínica Veterinaria · Simulación</div><div class="wa-bubble"><p id="confirm-text"></p><small>Vista previa · No enviado</small></div></div><button type="button" data-close-dialog>Listo</button></dialog>','recepcion');
+  if (slide) {
+    const grid=main.querySelector('.calendar-grid');
+    grid?.classList.add('calendar-changing',slide<0?'calendar-backward':'calendar-forward');
+  }
+  if (focusSelector) main.querySelector(focusSelector)?.focus({preventScroll:true});
+  main.querySelector('.agenda-filter').onsubmit=event=>{
+    event.preventDefault();
+    const fields=new FormData(event.currentTarget);
+    agenda.search=String(fields.get('search')||'').slice(0,100);
+    agenda.filter=String(fields.get('filter'));
+    agenda.service=String(fields.get('service'));
+    reception({focusSelector:'.agenda-filter [type=submit]'});
+  };
 }
 function reminders(){
   const rows=state.visits.filter(v=>v.status==='Confirmada'&&v.date>=day()).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
   const confirmed=rows.map(v=>'<article class="panel"><span class="pill confirmed">Cita confirmada</span><h3>'+escapeHtml(pets[v.pet].name)+'</h3><p>'+escapeHtml(visitSummary(v))+'</p><div class="wa-preview"><div class="wa-head"><img src="alpha-avatar.webp" alt="">Alpha Clínica Veterinaria · Simulación</div><div class="wa-bubble"><p>Hola, '+escapeHtml(pets[v.pet].family)+'. Le recordamos la cita de '+escapeHtml(pets[v.pet].name)+' el '+format(v.date)+' a las '+v.time+'. Gracias por confiar en Alpha.</p><small>Ejemplo · No enviado</small></div></div></article>').join('');
-  layout('Centro de recordatorios','<p>Revisa las confirmaciones de próximas citas y el seguimiento preventivo. No se envían mensajes reales.</p><div class="metrics">'+metric('Próximas citas confirmadas',rows.length)+metric('Vacunas por revisar',pets.length-state.reminders.length)+metric('Recordatorios simulados',state.reminders.length)+'</div><div class="row"><h2>Recordatorios de citas</h2><a class="btn secondary" href="#vacunas">Recordatorios de vacunas ↗</a></div>'+(confirmed||'<p class="empty-agenda">No hay citas confirmadas próximas.</p>'),'recordatorios');
+  layout('Centro de recordatorios','<p>Revisa las confirmaciones de próximas citas y el seguimiento preventivo. No se envían mensajes reales.</p><div class="metrics">'+metric('Próximas citas confirmadas',rows.length)+metric('Vacunas por revisar',pets.length-state.reminders.length)+metric('Recordatorios simulados',state.reminders.length)+'</div><div class="row"><h2>Recordatorios de citas</h2><a class="btn secondary" href="#vacunas">Recordatorios de vacunas '+icon('arrow-right')+'</a></div>'+(confirmed||'<p class="empty-agenda">No hay citas confirmadas próximas.</p>'),'recordatorios');
 }
 function patients(id){
   const index=pets[id] && /^\d+$/.test(id)?Number(id):0, p=pets[index];
   const history=state.visits.filter(v=>v.pet===index).map(v=>'<p class="record">'+visitSummary(v)+' · '+v.status+'</p>').join('');
-  layout('Expedientes de pacientes','<label>Seleccionar paciente<select id="patient">'+options(pets.map((p,i)=>[i,p.name]),index)+'</select></label><article class="panel"><h2>'+p.name+'</h2><p>'+p.detail+' · '+p.family+'</p><h3>Historial</h3><p>'+p.note+'</p>'+history+'<h3>Próxima vacuna de ejemplo</h3><p>'+p.vaccine+' · '+format(state.due[index])+'</p><a class="sub" href="#vacunas">Ver calendario ↗</a></article>','pacientes');
+  layout('Expedientes de pacientes','<label>Seleccionar paciente<select id="patient">'+options(pets.map((p,i)=>[i,p.name]),index)+'</select></label><article class="panel patient-sheet"><div class="patient-heading"><span class="patient-avatar">'+icon(index===0?'cat':'paw')+'</span><div><small>EXPEDIENTE</small><h2>'+p.name+'</h2></div></div><p>'+p.detail+' · '+p.family+'</p><h3>'+icon('history')+'Historial</h3><p>'+p.note+'</p>'+history+'<h3>'+icon('syringe')+'Próxima vacuna de ejemplo</h3><p>'+p.vaccine+' · '+format(state.due[index])+'</p><a class="sub" href="#vacunas">Ver calendario '+icon('arrow-right')+'</a></article>','pacientes');
   document.querySelector('#patient').onchange=e=>{location.hash='pacientes/'+e.target.value;};
 }
 function vaccines(){
-  const rows=pets.map((p,i)=>'<article class="panel"><div class="row"><div><span class="pill">'+format(state.due[i])+'</span><h3>'+p.name+' · '+p.vaccine+'</h3><p>'+p.family+'</p></div></div>'+(state.reminders.includes(i)?'<p class="status">Simulación completada · Sin envío real</p>':'<details><summary>Vista previa de WhatsApp</summary><div class="wa-preview"><div class="wa-head"><img src="alpha-avatar.webp" alt=""> Alpha Clínica Veterinaria · Simulación</div><div class="wa-bubble"><p>Hola, '+p.family+'. Les saludamos de Alpha Clínica Veterinaria. Les recordamos que la próxima vacuna de '+p.name+' ('+p.vaccine+') está prevista para el '+format(state.due[i])+'. Pueden solicitar una cita con recepción. Gracias por confiar en nosotros.</p><small>Ejemplo · No enviado</small></div></div><button data-remind="'+i+'">Simular recordatorio</button></details>')+'</article>').join('');
-  layout('Calendario de vacunación','<p>Fechas y vacunas ficticias para probar el seguimiento. La vista previa simula un recordatorio de WhatsApp.</p>'+rows,'vacunas');
+  const rows=pets.map((p,i)=>'<article class="panel vaccine-panel"><div class="row"><div><span class="pill">'+format(state.due[i])+'</span><h2>'+p.name+' · '+p.vaccine+'</h2><p>'+p.family+'</p></div></div>'+(state.reminders.includes(i)?'<p class="status" role="status" tabindex="-1">'+icon('check')+'Simulación completada · Sin envío real</p>':'<details><summary>'+icon('message')+'Vista previa de WhatsApp</summary><div class="wa-preview"><div class="wa-head"><img src="alpha-avatar.webp" alt=""> Alpha Clínica Veterinaria · Simulación</div><div class="wa-bubble"><p>Hola, '+p.family+'. Les saludamos de Alpha Clínica Veterinaria. Les recordamos que la próxima vacuna de '+p.name+' ('+p.vaccine+') está prevista para el '+format(state.due[i])+'. Pueden solicitar una cita con recepción. Gracias por confiar en nosotros.</p><small>Ejemplo · No enviado</small></div></div><button data-remind="'+i+'">Simular recordatorio</button></details>')+'</article>').join('');
+  layout('Calendario de vacunación','<p>Fechas y vacunas ficticias para probar el seguimiento. La vista previa simula un recordatorio de WhatsApp.</p><div class="vaccine-list">'+rows+'</div>','vacunas');
 }
 main.addEventListener('click',event=>{
   const b=event.target.closest('button');if(!b)return;
-  if(b.hasAttribute('data-remind')){const i=Number(b.dataset.remind);if(pets[i]&&!state.reminders.includes(i)){state.reminders.push(i);save();vaccines()}return}
-  if(b.hasAttribute('data-view')){agenda.view=b.dataset.view;agendaNotice='';reception();return}
-  if(b.hasAttribute('data-day')&&validDate(b.dataset.day)){agenda.selected=b.dataset.day;agendaNotice='';reception();main.querySelector('.day-head')?.scrollIntoView({block:'nearest'});return}
+  if(b.hasAttribute('data-remind')){const i=Number(b.dataset.remind);if(pets[i]&&!state.reminders.includes(i)){state.reminders.push(i);save();haptic('reminder');vaccines();main.querySelectorAll('.vaccine-panel')[i]?.querySelector('.status')?.focus()}return}
+  if(b.hasAttribute('data-view')){
+    agenda.view=b.dataset.view;agendaNotice='';
+    reception({focusSelector:'[data-view="'+agenda.view+'"]',slide:1});return;
+  }
+  if(b.hasAttribute('data-day')&&validDate(b.dataset.day)){agenda.selected=b.dataset.day;agendaNotice='';
+    reception();const heading=main.querySelector('.day-head h2');heading.tabIndex=-1;
+    heading.focus({preventScroll:true});heading.scrollIntoView({block:'nearest'});return}
   if(b.hasAttribute('data-calendar')){
     const action=b.dataset.calendar;agendaNotice='';
     if(action==='reset'){agenda.search='';agenda.filter='all';agenda.service='all'}
     else if(action==='today')agenda.selected=day();
     else if(action==='prev'||action==='next'){const delta=action==='prev'?-1:1;agenda.selected=agenda.view==='week'?shiftDate(agenda.selected,7*delta):shiftMonth(agenda.selected,delta)}
-    reception();return;
+    reception({focusSelector:'[data-calendar="'+action+'"]',slide:action==='prev'?-1:action==='next'||action==='today'?1:0});return;
   }
   if(b.hasAttribute('data-transition')){
     const i=Number(b.dataset.visit),v=state.visits[i],next=b.dataset.transition;
     if(!v||!transitions(v).includes(next))return;
     if(next==='Cancelada'&&!window.confirm('¿Cancelar esta cita de ejemplo?'))return;
-    v.status=next;save();agendaNotice='Cita de '+pets[v.pet].name+' actualizada: '+next+'.';reception();return;
+    v.status=next;save();if(next==='Confirmada')haptic('confirmed');if(next==='Completada')haptic('completed');agendaNotice='Cita de '+pets[v.pet].name+' actualizada: '+next+'.';
+    reception({focusSelector:'[data-record="'+i+'"] .sub'});return;
   }
   if(b.hasAttribute('data-confirm-preview')){
     const v=state.visits[Number(b.dataset.confirmPreview)];if(!v||v.status!=='Confirmada')return;
@@ -150,6 +229,19 @@ main.addEventListener('click',event=>{
     if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');return;
   }
   if(b.hasAttribute('data-close-dialog')){const dialog=main.querySelector('#confirm-dialog');if(typeof dialog?.close==='function')dialog.close();else dialog?.removeAttribute('open')}
+});
+main.addEventListener('keydown', event => {
+  const cell=event.target.closest('[data-day]');
+  if (!cell) return;
+  const increments={ArrowRight:1, ArrowLeft:-1, ArrowDown:7, ArrowUp:-7};
+  if (!Object.hasOwn(increments,event.key)) return;
+  event.preventDefault();
+  const previous=agenda.selected;
+  agenda.selected=shiftDate(cell.dataset.day,increments[event.key]);
+  const periodChanged=agenda.view==='week'
+    ? weekStart(previous)!==weekStart(agenda.selected)
+    : monthStart(previous)!==monthStart(agenda.selected);
+  reception({focusSelector:'[data-day="'+agenda.selected+'"]',slide:periodChanged?Math.sign(increments[event.key]):0});
 });
 function render(){
   const [route,id,date]=location.hash.slice(1).split('/');
@@ -161,9 +253,13 @@ function render(){
   else if(route==='recordatorios')reminders();
   else if(route==='solicitud' && /^\d+$/.test(id) && state.visits[id]){
     const v=state.visits[id];
-    layout('Solicitud registrada','<div class="panel"><h2>'+pets[v.pet].name+'</h2><p>'+visitSummary(v)+'</p><p>Estado en recepción · '+v.status+'</p><a class="btn" href="#recepcion">Ir a recepción ↗</a></div>');
-  } else main.replaceChildren(document.querySelector('#home').content.cloneNode(true));
+    layout('Solicitud registrada','<div class="panel booking-success"><div class="success-mark">'+icon('check','success-check')+'</div><h2>'+pets[v.pet].name+'</h2><p>'+visitSummary(v)+'</p><p>Estado en recepción · '+v.status+'</p><a class="btn" href="#recepcion">Ir a recepción '+icon('arrow-right')+'</a></div>');
+  } else {
+    lastScreen = '';
+    main.replaceChildren(document.querySelector('#home').content.cloneNode(true));
+    window.AlphaPublic?.init(main);
+  }
   main.focus({preventScroll:true});
-  if(['servicios','clinica','ubicacion'].includes(route))document.getElementById(route)?.scrollIntoView();else window.scrollTo(0,0);
+  if(['servicios','clinica','ubicacion','opiniones'].includes(route))document.getElementById(route)?.scrollIntoView();else window.scrollTo(0,0);
 }
 window.addEventListener('hashchange',render);render();

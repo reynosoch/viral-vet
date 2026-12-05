@@ -1,5 +1,5 @@
 import {cp, mkdir, access} from 'node:fs/promises';
-for (const name of ['index.html','style.css','app.js','companeros.webp','alpha-avatar.webp','.nojekyll']) {
+for (const name of ['index.html','style.css','public.css','panel.css','public.js','app.js','map.svg','companeros.webp','alpha-avatar.webp','.nojekyll']) {
   await access('site/'+name);
 }
 await mkdir('docs',{recursive:true});
