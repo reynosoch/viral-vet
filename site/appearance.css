@@ -238,7 +238,7 @@ html { scrollbar-gutter:stable; }
 }
 @media(prefers-reduced-motion:no-preference) {
   .touch-scroll-motion .scroll-reactive :is(.icon-tile,.flow-cards article > [data-icon]) {
-    transition:transform .22s cubic-bezier(.2,.7,.25,1),background-color .25s,color .25s;
+    transition:transform .22s cubic-bezier(.2,.7,.25,1);
   }
   .touch-scroll-motion .scroll-reactive > .icon-tile,
   .touch-scroll-motion .flow-cards .scroll-reactive > [data-icon],
@@ -247,10 +247,7 @@ html { scrollbar-gutter:stable; }
   .touch-scroll-motion .hero-note.scroll-reactive > [data-icon],
   .touch-scroll-motion .scroll-reactive :is(.milestone-icon,.identity-seal,.review-symbol,.review-score > svg) {
     transform:translate3d(0,var(--scroll-lift,0px),0) rotate(var(--scroll-turn,0deg)) scale(var(--scroll-scale,1));
-    transition:transform .24s cubic-bezier(.2,.7,.25,1),background-color .25s,color .25s;
-  }
-  .touch-scroll-motion .scroll-near > .icon-tile {
-    background:var(--primary);color:var(--paper);
+    transition:transform .24s cubic-bezier(.2,.7,.25,1);
   }
   .touch-scroll-motion .scroll-near > .icon-tile > svg,
   .touch-scroll-motion .flow-cards .scroll-near > [data-icon] > svg,
@@ -267,6 +264,5 @@ html { scrollbar-gutter:stable; }
     transform:translate3d(var(--scroll-arrow,0px),0,0);
     transition:transform .22s ease-out;
   }
-  .touch-scroll-motion .scroll-near :is(.service-grid a,.flow-cards a) { color:var(--primary); }
   .touch-scroll-motion .scroll-reactive a > [data-icon] > svg { transform:none; }
 }
