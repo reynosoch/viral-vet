@@ -37,3 +37,5 @@ Desde recepción, **Sincronizar citas** reúne las citas locales con tres solici
 
 ### Motion en pantallas táctiles
 Las entradas del hero, las secciones públicas, las vistas de recepción y las transiciones del calendario funcionan sin hover. El retrato usa transformaciones compatibles con Safari y conserva la interacción táctil. El pin del mapa espera a que su posición entre en pantalla y realiza una caída con rebotes y una onda de impacto; el efecto de caída dura 1.85 s (2.1 s en pantallas de puntero táctil). Se respeta la preferencia del sistema de reducir movimiento.
+
+En móviles/tablets táctiles, los iconos de servicios, datos de la clínica, pasos, carruseles y enlaces reaccionan al avance y retroceso del scroll según su posición respecto al centro visible. Se usa requestAnimationFrame con listeners pasivos y se limpia al cambiar de vista; no se solicita geolocalización ni acceso a sensores. El modo escritorio conserva hover y se respeta reducir movimiento.

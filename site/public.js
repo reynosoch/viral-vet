@@ -167,8 +167,94 @@
       else {img.addEventListener('load',finish,{once:true});img.addEventListener('error',finish,{once:true});}
     }
   }
-  let observer;
+  // Scroll position, not GPS or device-motion sensors. iPadOS can advertise
+  // a desktop UA, so detect its touch capability even with a paired trackpad.
+  function isTouchMotionDevice(nav,coarse) {
+    return /iPhone|iPad|iPod|Android/i.test(nav.userAgent||'') ||
+      (/Mac/i.test(nav.platform||'') && nav.maxTouchPoints>1) ||
+      (coarse && nav.maxTouchPoints>0);
+  }
+  function scrollFocus(top,height,viewportHeight) {
+    const middle=top+height/2;
+    if(top>=viewportHeight||top+height<=0)return 0;
+    const distance=Math.abs(middle-viewportHeight*.52);
+    const focus=Math.max(0,1-distance/Math.max(1,viewportHeight*.47));
+    return Math.round(focus*20)/20;
+  }
+  function setupTouchScroll(root) {
+    const coarse=window.matchMedia('(pointer: coarse)');
+    const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
+    const items=[...root.querySelectorAll('.service-grid article,.flow-cards article,.clinic-facts > div,.location address p,.history-carousel,.review-carousel,.hero-note,.hero .actions')];
+    let frame=0,enabled=false,previousScroll=window.scrollY,dir=1;
+    const cache=new Map();
+    const viewport=window.visualViewport;
+    function clear(){
+      root.classList.remove('touch-scroll-motion');
+      for(const item of items){
+        item.classList.remove('scroll-reactive','scroll-near');
+        for(const name of ['--scroll-lift','--scroll-turn','--scroll-scale','--scroll-arrow','--scroll-copy'])item.style.removeProperty(name);
+      }
+      cache.clear();
+    }
+    function paint(){
+      frame=0;if(!enabled||document.hidden)return;
+      const height=viewport?.height||window.innerHeight;
+      const offset=viewport?.offsetTop||0;
+      const y=window.scrollY;
+      if(Math.abs(y-previousScroll)>1)dir=y>previousScroll?1:-1;
+      previousScroll=y;
+      // Read all geometry before writing any styles. Quantization reduces
+      // CSS updates during momentum scroll on Safari.
+      const values=items.map(item=>{
+        const rect=item.getBoundingClientRect();
+        return [item,scrollFocus(rect.top-offset,rect.height,height)];
+      });
+      for(const [item,f] of values){
+        const signature=f+':'+(f?dir:0);
+        if(cache.get(item)===signature)continue;
+        cache.set(item,signature);
+        item.style.setProperty('--scroll-lift',(-12*f).toFixed(2)+'px');
+        item.style.setProperty('--scroll-turn',(dir*15*f).toFixed(2)+'deg');
+        item.style.setProperty('--scroll-scale',(1+.20*f).toFixed(3));
+        item.style.setProperty('--scroll-arrow',(11*f).toFixed(2)+'px');
+        item.style.setProperty('--scroll-copy',(-3*f).toFixed(2)+'px');
+        // Hysteresis avoids repeatedly restarting animations at the boundary.
+        if(f>=.56)item.classList.add('scroll-near');
+        else if(f<.22)item.classList.remove('scroll-near');
+      }
+    }
+    function schedule(){if(enabled&&!frame&&!document.hidden)frame=window.requestAnimationFrame(paint)}
+    function configure(){
+      const next=!motion.matches&&isTouchMotionDevice(navigator,coarse.matches);
+      if(next===enabled)return;
+      enabled=next;
+      if(!enabled){if(frame)window.cancelAnimationFrame(frame);frame=0;clear();return}
+      root.classList.add('touch-scroll-motion');
+      for(const item of items)item.classList.add('scroll-reactive');
+      schedule();
+    }
+    window.addEventListener('scroll',schedule,{passive:true});
+    window.addEventListener('resize',schedule,{passive:true});
+    viewport?.addEventListener('resize',schedule,{passive:true});
+    viewport?.addEventListener('scroll',schedule,{passive:true});
+    document.addEventListener('visibilitychange',schedule);
+    function listen(q){if(q.addEventListener)q.addEventListener('change',configure);else q.addListener?.(configure)}
+    function unlisten(q){if(q.removeEventListener)q.removeEventListener('change',configure);else q.removeListener?.(configure)}
+    listen(coarse);listen(motion);configure();
+    return ()=>{
+      enabled=false;if(frame)window.cancelAnimationFrame(frame);frame=0;
+      window.removeEventListener('scroll',schedule);
+      window.removeEventListener('resize',schedule);
+      viewport?.removeEventListener('resize',schedule);
+      viewport?.removeEventListener('scroll',schedule);
+      document.removeEventListener('visibilitychange',schedule);
+      unlisten(coarse);unlisten(motion);clear();
+    };
+  }
+  let observer, stopTouchScroll;
   function dispose() {
+    stopTouchScroll?.();
+    stopTouchScroll=undefined;
     observer?.disconnect();
     stopRotation?.();
     stopRotation = undefined;
@@ -192,6 +278,7 @@
     });
     root.querySelectorAll('[data-carousel]').forEach(setupCarousel);
     setupMedia(root);
+    stopTouchScroll=setupTouchScroll(root);
     if(!reduced() && 'IntersectionObserver' in window) {
       observer=new IntersectionObserver(entries=>{
         for(const entry of entries) if(entry.isIntersecting){

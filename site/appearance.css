@@ -226,3 +226,47 @@ html { scrollbar-gutter:stable; }
   .map-image .map-marker { opacity:1!important; }
   .map-image .map-marker g { animation:none!important; transform:none!important; }
 }
+
+
+/* Scroll-reactive mobile iconography. Desktop keeps its original hover
+   interactions. Transform children only, so borders and hit areas stay put. */
+@keyframes alpha-scroll-icon-pop {
+  0% { transform:scale(.86) rotate(-12deg); }
+  45% { transform:scale(1.15) rotate(9deg); }
+  72% { transform:scale(.98) rotate(-4deg); }
+  100% { transform:none; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .touch-scroll-motion .scroll-reactive :is(.icon-tile,.flow-cards article > [data-icon]) {
+    transition:transform .22s cubic-bezier(.2,.7,.25,1),background-color .25s,color .25s;
+  }
+  .touch-scroll-motion .scroll-reactive > .icon-tile,
+  .touch-scroll-motion .flow-cards .scroll-reactive > [data-icon],
+  .touch-scroll-motion .clinic-facts .scroll-reactive > [data-icon],
+  .touch-scroll-motion .location address .scroll-reactive > [data-icon],
+  .touch-scroll-motion .hero-note.scroll-reactive > [data-icon],
+  .touch-scroll-motion .scroll-reactive :is(.milestone-icon,.identity-seal,.review-symbol,.review-score > svg) {
+    transform:translate3d(0,var(--scroll-lift,0px),0) rotate(var(--scroll-turn,0deg)) scale(var(--scroll-scale,1));
+    transition:transform .24s cubic-bezier(.2,.7,.25,1),background-color .25s,color .25s;
+  }
+  .touch-scroll-motion .scroll-near > .icon-tile {
+    background:var(--primary);color:var(--paper);
+  }
+  .touch-scroll-motion .scroll-near > .icon-tile > svg,
+  .touch-scroll-motion .flow-cards .scroll-near > [data-icon] > svg,
+  .touch-scroll-motion .clinic-facts .scroll-near > [data-icon] > svg,
+  .touch-scroll-motion .location address .scroll-near > [data-icon] > svg {
+    animation:alpha-scroll-icon-pop .62s cubic-bezier(.2,.75,.25,1) both;
+  }
+  .touch-scroll-motion .service-grid .scroll-reactive > :is(h3,p),
+  .touch-scroll-motion .flow-cards .scroll-reactive > :is(h3,p) {
+    transform:translate3d(0,var(--scroll-copy,0px),0);
+    transition:transform .23s ease-out;
+  }
+  .touch-scroll-motion .scroll-reactive a > [data-icon] {
+    transform:translate3d(var(--scroll-arrow,0px),0,0);
+    transition:transform .22s ease-out;
+  }
+  .touch-scroll-motion .scroll-near :is(.service-grid a,.flow-cards a) { color:var(--primary); }
+  .touch-scroll-motion .scroll-reactive a > [data-icon] > svg { transform:none; }
+}
